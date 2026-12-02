@@ -3,6 +3,8 @@ import json
 
 import pytest
 
+from kerjaready_shared import listing_skills
+
 from conftest import USER_ID, FakeDatabase, load_function
 
 detect_listing_skills = load_function("detect-listing-skills")
@@ -50,7 +52,7 @@ def database_with(known):
 
 
 def every_skill():
-    return {name: index + 1 for index, name in enumerate(skill for skill, _ in detect_listing_skills.VOCABULARY)}
+    return {name: index + 1 for index, name in enumerate(skill for skill, _ in listing_skills.VOCABULARY)}
 
 
 def event(body, group="recruiter", encode=False):
@@ -125,7 +127,7 @@ def test_a_description_with_no_skills_returns_an_empty_list_without_a_query(monk
     ],
 )
 def test_split_sentences(text, sentences):
-    assert detect_listing_skills.split_sentences(text) == sentences
+    assert listing_skills.split_sentences(text) == sentences
 
 
 def test_each_skill_keeps_the_sentence_it_was_found_in(monkeypatch):
