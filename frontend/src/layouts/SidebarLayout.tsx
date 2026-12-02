@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router";
 import { signOut } from "aws-amplify/auth";
 import { LoaderCircle, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 
 export type NavItem = { label: string; to: string };
 
@@ -61,6 +62,7 @@ export default function SidebarLayout({ navItems }: SidebarLayoutProps) {
       <main className="flex-1 p-8">
         <Outlet />
       </main>
+      <Toaster />
     </div>
   );
 }

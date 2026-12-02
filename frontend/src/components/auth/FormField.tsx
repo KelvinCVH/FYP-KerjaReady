@@ -9,12 +9,13 @@ type FormFieldProps = {
   helper?: string;
   // Shown at the end of the label row, such as a "Forgot Password?" link
   labelAside?: ReactNode;
+  helperAside?: ReactNode;
   // Receives the aria props to spread on the control
   children: (aria: { "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode;
 };
 
 // Label above the control, then the error, then the helper text (DESIGN.md 9.2)
-export default function FormField({ id, label, error, helper, labelAside, children }: FormFieldProps) {
+export default function FormField({ id, label, error, helper, labelAside, helperAside, children }: FormFieldProps) {
   const errorId = `${id}-error`;
   const helperId = `${id}-helper`;
   const describedBy = [error && errorId, helper && helperId].filter(Boolean).join(" ");
@@ -34,10 +35,18 @@ export default function FormField({ id, label, error, helper, labelAside, childr
         "aria-describedby": describedBy || undefined,
       })}
       {error && <FieldError id={errorId}>{error}</FieldError>}
-      {helper && (
+      {helper && !helperAside && (
         <p id={helperId} className="text-sm text-muted-foreground">
           {helper}
         </p>
+      )}
+      {helper && helperAside && (
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+          <p id={helperId} className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground">
+            {helper}
+          </p>
+          {helperAside}
+        </div>
       )}
     </div>
   );
