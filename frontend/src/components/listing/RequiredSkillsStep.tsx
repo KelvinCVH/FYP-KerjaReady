@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, CircleAlert, Info, Search } from "lucide-react";
+import { ArrowLeft, CircleAlert, Info, Lock, Search } from "lucide-react";
 import FormAlert from "@/components/auth/FormAlert";
 import LoadingButton from "@/components/LoadingButton";
 import { Button } from "@/components/ui/button";
@@ -13,37 +13,43 @@ import SkillSearch from "./SkillSearch";
 type RequiredSkillsStepProps = {
   title: string;
   summary: string[];
-  roleTitle: string;
   skills: ChosenSkill[];
   detectedCount: number;
   skillList: ApiDataState<Skill[]>;
   noSkillsError: string | null;
-  publishError: string | null;
-  publishing: boolean;
+  saveError: string | null;
+  saving: boolean;
+  saveLabel: string;
+  savingLabel: string;
+  saveNote: string;
+  locked: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   onAdd: (skill: Skill) => void;
   onRemove: (skillId: number) => void;
   onRetrySkillList: () => void;
   onEdit: () => void;
-  onPublish: () => void;
+  onSave: () => void;
 };
 
 export default function RequiredSkillsStep({
   title,
   summary,
-  roleTitle,
   skills,
   detectedCount,
   skillList,
   noSkillsError,
-  publishError,
-  publishing,
+  saveError,
+  saving,
+  saveLabel,
+  savingLabel,
+  saveNote,
+  locked,
   headingRef,
   onAdd,
   onRemove,
   onRetrySkillList,
   onEdit,
-  onPublish,
+  onSave,
 }: RequiredSkillsStepProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const removeButtons = useRef(new Map<number, HTMLButtonElement>());
@@ -75,13 +81,23 @@ export default function RequiredSkillsStep({
     <div className="space-y-6">
       <ListingSummaryCard title={title} details={summary} onEdit={onEdit} />
 
-      <p className="flex gap-2 text-sm leading-relaxed text-muted-foreground">
-        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        <span>
-          Skills were found by automated matching of your description, so check them. Remove any the job does not
-          require and add any that were missed. Match scores for this listing are based on these skills.
-        </span>
-      </p>
+      {locked ? (
+        <p className="flex gap-3 rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+          <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-foreground" />
+          <span>
+            <strong className="font-medium text-foreground">Skills are locked because candidates have applied.</strong>{" "}
+            Their match scores are based on these skills. You can still edit the job details.
+          </span>
+        </p>
+      ) : (
+        <p className="flex gap-2 text-sm leading-relaxed text-muted-foreground">
+          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <span>
+            Skills were found by automated matching of your description, so check them. Remove any the job does not
+            require and add any that were missed. Match scores for this listing are based on these skills.
+          </span>
+        </p>
+      )}
 
       <section aria-labelledby="required-skills-heading" className="rounded-xl border bg-card">
         <div className="p-6">
@@ -102,15 +118,17 @@ export default function RequiredSkillsStep({
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">Each detected skill shows the description line it was found in.</p>
-          <div className="mt-5">
-            <SkillSearch
-              skills={skillList}
-              chosenIds={chosenIds}
-              inputRef={searchRef}
-              onAdd={add}
-              onRetry={onRetrySkillList}
-            />
-          </div>
+          {!locked && (
+            <div className="mt-5">
+              <SkillSearch
+                skills={skillList}
+                chosenIds={chosenIds}
+                inputRef={searchRef}
+                onAdd={add}
+                onRetry={onRetrySkillList}
+              />
+            </div>
+          )}
         </div>
 
         {skills.length > 0 ? (
@@ -120,7 +138,7 @@ export default function RequiredSkillsStep({
                 key={skill.skill_id}
                 skill={skill}
                 removeRef={removeRef(skill.skill_id)}
-                onRemove={() => remove(index)}
+                onRemove={locked ? undefined : () => remove(index)}
               />
             ))}
           </ul>
@@ -146,7 +164,7 @@ export default function RequiredSkillsStep({
             <span>{noSkillsError}</span>
           </p>
         )}
-        {publishError && <FormAlert message={publishError} />}
+        {saveError && <FormAlert message={saveError} />}
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
           <Button type="button" variant="outline" onClick={onEdit}>
@@ -154,16 +172,16 @@ export default function RequiredSkillsStep({
             Back
           </Button>
           <p className="order-first w-full text-sm text-muted-foreground sm:order-none sm:ml-auto sm:w-auto sm:max-w-xs">
-            Publishing shows this listing to candidates who target {roleTitle}.
+            {saveNote}
           </p>
           <LoadingButton
             type="button"
             className="ml-auto sm:ml-0"
-            pending={publishing}
-            pendingLabel="Publishing…"
-            onClick={onPublish}
+            pending={saving}
+            pendingLabel={savingLabel}
+            onClick={onSave}
           >
-            Publish Listing
+            {saveLabel}
           </LoadingButton>
         </div>
       </div>

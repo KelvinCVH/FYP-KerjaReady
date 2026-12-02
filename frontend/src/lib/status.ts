@@ -3,6 +3,8 @@ import {
   CircleAlert,
   CircleCheck,
   CircleDashed,
+  CircleDot,
+  CircleSlash,
   CircleX,
   Clock,
   LoaderCircle,
@@ -24,6 +26,8 @@ export const STATUS = {
   submitted: { variant: "neutral", icon: Clock, label: "Submitted" },
   accepted: { variant: "success", icon: CircleCheck, label: "Accepted" },
   rejected: { variant: "rejected", icon: CircleX, label: "Rejected" },
+  open: { variant: "success", icon: CircleDot, label: "Open" },
+  closed: { variant: "neutral", icon: CircleSlash, label: "Closed" },
 } satisfies Record<string, Status>;
 
 const inProgress: Status = { variant: "progress", icon: LoaderCircle, label: "In progress" };
