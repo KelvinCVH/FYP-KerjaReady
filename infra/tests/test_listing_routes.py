@@ -8,6 +8,10 @@ LISTING_FUNCTIONS = {
     "GET /skills": "kerjaready-list-skills",
     "POST /recruiter/listings/detect-skills": "kerjaready-detect-listing-skills",
     "POST /recruiter/listings": "kerjaready-create-listing",
+    "GET /recruiter/listings": "kerjaready-list-listings",
+    "GET /recruiter/listings/{listing_id}": "kerjaready-get-listing",
+    "PUT /recruiter/listings/{listing_id}": "kerjaready-update-listing",
+    "POST /recruiter/listings/{listing_id}/close": "kerjaready-close-listing",
 }
 
 
@@ -29,6 +33,16 @@ def test_each_listing_route_exists_and_requires_sign_in(template, route_key):
     assert len(routes) == 1, f"{route_key} is missing"
     [route] = routes.values()
     assert route["Properties"]["AuthorizationType"] == "JWT"
+
+
+@pytest.mark.parametrize(("route_key", "function_name"), LISTING_FUNCTIONS.items())
+def test_each_listing_route_calls_its_own_function(template, route_key, function_name):
+    [route] = template.find_resources("AWS::ApiGatewayV2::Route", {"Properties": {"RouteKey": route_key}}).values()
+    integration_id = route["Properties"]["Target"]["Fn::Join"][1][1]["Ref"]
+    integration = template.find_resources("AWS::ApiGatewayV2::Integration")[integration_id]
+    function_id = integration["Properties"]["IntegrationUri"]["Fn::GetAtt"][0]
+    function = template.find_resources("AWS::Lambda::Function")[function_id]
+    assert function["Properties"]["FunctionName"] == function_name
 
 
 @pytest.mark.parametrize("function_name", LISTING_FUNCTIONS.values())
