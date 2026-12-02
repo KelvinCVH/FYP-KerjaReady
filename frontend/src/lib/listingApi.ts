@@ -4,13 +4,43 @@ export type Skill = { skill_id: number; name: string };
 
 export type DetectedSkill = Skill & { line: string };
 
-export type NewListing = {
+export type ListingSkill = Skill & { line: string | null };
+
+export type ListingStatus = "open" | "closed";
+
+export type ListingInput = {
   title: string;
   role_id: number;
   location: string;
   employment_type: string;
   description: string;
   skill_ids: number[];
+};
+
+export type ListingSummary = {
+  listing_id: number;
+  title: string;
+  role_title: string;
+  location: string;
+  employment_type: string;
+  status: ListingStatus;
+  posted_at: string;
+  applicant_count: number;
+  description: string;
+  skills: string[];
+};
+
+export type ListingToEdit = {
+  listing_id: number;
+  title: string;
+  role_id: number;
+  location: string;
+  employment_type: string;
+  description: string;
+  status: ListingStatus;
+  applicant_count: number;
+  skills_locked: boolean;
+  skills: ListingSkill[];
 };
 
 export async function getSkills() {
@@ -25,7 +55,25 @@ export async function detectListingSkills(description: string) {
   return skills;
 }
 
-export async function createListing(listing: NewListing) {
+export async function createListing(listing: ListingInput) {
   const { listing_id } = await apiSend<{ listing_id: number }>("POST", "/recruiter/listings", listing);
   return listing_id;
+}
+
+export async function getListings() {
+  const { listings } = await apiGet<{ listings: ListingSummary[] }>("/recruiter/listings");
+  return listings;
+}
+
+export async function getListing(listingId: string) {
+  const { listing } = await apiGet<{ listing: ListingToEdit }>(`/recruiter/listings/${listingId}`);
+  return listing;
+}
+
+export async function updateListing(listingId: number, listing: ListingInput) {
+  await apiSend<{ listing_id: number }>("PUT", `/recruiter/listings/${listingId}`, listing);
+}
+
+export async function closeListing(listingId: number) {
+  await apiSend<{ listing_id: number; status: ListingStatus }>("POST", `/recruiter/listings/${listingId}/close`);
 }

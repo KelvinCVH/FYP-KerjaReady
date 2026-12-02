@@ -708,6 +708,68 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        list_listings_function = self._create_python_function(
+            "ListListingsFunction",
+            "list-listings",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(list_listings_function)
+        self.http_api.add_routes(
+            path="/recruiter/listings",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "ListListingsIntegration", list_listings_function
+            ),
+        )
+
+        get_listing_function = self._create_python_function(
+            "GetListingFunction",
+            "get-listing",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(get_listing_function)
+        self.http_api.add_routes(
+            path="/recruiter/listings/{listing_id}",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=apigwv2_integrations.HttpLambdaIntegration("GetListingIntegration", get_listing_function),
+        )
+
+        update_listing_function = self._create_python_function(
+            "UpdateListingFunction",
+            "update-listing",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(update_listing_function)
+        self.http_api.add_routes(
+            path="/recruiter/listings/{listing_id}",
+            methods=[apigwv2.HttpMethod.PUT],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "UpdateListingIntegration", update_listing_function
+            ),
+        )
+
+        close_listing_function = self._create_python_function(
+            "CloseListingFunction",
+            "close-listing",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(close_listing_function)
+        self.http_api.add_routes(
+            path="/recruiter/listings/{listing_id}/close",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "CloseListingIntegration", close_listing_function
+            ),
+        )
+
         # Lambda: Apply SQL migrations through the Data API
         run_database_migration_function = self._create_python_function(
             "RunDatabaseMigrationFunction",

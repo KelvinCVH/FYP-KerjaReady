@@ -29,6 +29,7 @@ type JobDetailsStepProps = {
   companyName: string | null | undefined;
   detecting: boolean;
   detectError: string | null;
+  submitLabel: string;
   headingRef: Ref<HTMLHeadingElement>;
   onChange: (field: ListingField, value: string) => void;
   onErrors: (errors: ListingErrors) => void;
@@ -44,6 +45,7 @@ export default function JobDetailsStep({
   companyName,
   detecting,
   detectError,
+  submitLabel,
   headingRef,
   onChange,
   onErrors,
@@ -222,7 +224,7 @@ export default function JobDetailsStep({
         </Button>
         <LoadingButton type="submit" pending={detecting} pendingLabel="Detecting Skills…">
           <span className="inline-flex items-center gap-2">
-            Detect Skills
+            {submitLabel}
             <ArrowRight aria-hidden="true" />
           </span>
         </LoadingButton>

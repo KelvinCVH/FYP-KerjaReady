@@ -61,6 +61,8 @@ Every status shows a text label and an icon. Colour is never the only signal.
 | Not evidenced in the resume | zinc-700 | zinc-100 | `CircleDashed` |
 | Submitted | zinc-700 | zinc-100 | `Clock` |
 | Rejected | zinc-800 | zinc-200 | `CircleX` |
+| Listing open | emerald-800 | emerald-50 | `CircleDot` |
+| Listing closed | zinc-700 | zinc-100 | `CircleSlash` |
 | Warning | amber-800 | amber-50 | `TriangleAlert` |
 | Error (system or form) | red-700 | red-50 | `CircleAlert` |
 | In progress (an assessment still running) | zinc-700 | white with a `--border` outline (badge variant `progress`) | `LoaderCircle`, spinning unless reduced motion is on |

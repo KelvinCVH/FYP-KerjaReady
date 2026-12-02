@@ -2,13 +2,14 @@ import type { Ref } from "react";
 import { Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { ListingSkill } from "@/lib/listingApi";
 
-export type ChosenSkill = { skill_id: number; name: string; line: string | null };
+export type ChosenSkill = ListingSkill;
 
 type RequiredSkillRowProps = {
   skill: ChosenSkill;
   removeRef: Ref<HTMLButtonElement>;
-  onRemove: () => void;
+  onRemove?: () => void;
 };
 
 export default function RequiredSkillRow({ skill, removeRef, onRemove }: RequiredSkillRowProps) {
@@ -29,16 +30,18 @@ export default function RequiredSkillRow({ skill, removeRef, onRemove }: Require
           </p>
         )}
       </div>
-      <Button
-        ref={removeRef}
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={`Remove ${skill.name}`}
-        onClick={onRemove}
-      >
-        <X aria-hidden="true" />
-      </Button>
+      {onRemove && (
+        <Button
+          ref={removeRef}
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={`Remove ${skill.name}`}
+          onClick={onRemove}
+        >
+          <X aria-hidden="true" />
+        </Button>
+      )}
     </li>
   );
 }
