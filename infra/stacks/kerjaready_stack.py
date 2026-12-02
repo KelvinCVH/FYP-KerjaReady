@@ -662,6 +662,52 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        list_skills_function = self._create_python_function(
+            "ListSkillsFunction",
+            "list-skills",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(list_skills_function)
+        self.http_api.add_routes(
+            path="/skills",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=apigwv2_integrations.HttpLambdaIntegration("ListSkillsIntegration", list_skills_function),
+        )
+
+        detect_listing_skills_function = self._create_python_function(
+            "DetectListingSkillsFunction",
+            "detect-listing-skills",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(detect_listing_skills_function)
+        self.http_api.add_routes(
+            path="/recruiter/listings/detect-skills",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "DetectListingSkillsIntegration", detect_listing_skills_function
+            ),
+        )
+
+        create_listing_function = self._create_python_function(
+            "CreateListingFunction",
+            "create-listing",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(create_listing_function)
+        self.http_api.add_routes(
+            path="/recruiter/listings",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "CreateListingIntegration", create_listing_function
+            ),
+        )
+
         # Lambda: Apply SQL migrations through the Data API
         run_database_migration_function = self._create_python_function(
             "RunDatabaseMigrationFunction",
