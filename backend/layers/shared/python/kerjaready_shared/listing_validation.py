@@ -14,6 +14,7 @@ INVALID_SKILLS = {"message": "Choose skills from the KerjaReady skill list."}
 NOT_FOUND = {"message": "We couldn't find this listing."}
 NO_LONGER_AVAILABLE = {"message": "This listing is no longer available."}
 INVALID_ROLE_FILTER = {"message": "Choose a role from the list."}
+INVALID_MATCH = {"message": "Check the request and try again."}
 
 ROLE = "SELECT role_id FROM roles WHERE role_id = :role_id"
 SKILLS = "SELECT skill_id FROM skills WHERE skill_id = ANY(CAST(string_to_array(:skill_ids, ',') AS bigint[]))"
@@ -46,6 +47,12 @@ def parse_id(value):
 
 def path_listing_id(event):
     return parse_id((event.get("pathParameters") or {}).get("listing_id"))
+
+
+def read_match(query):
+    if "match" not in query:
+        return False
+    return True if query["match"] == "true" else None
 
 
 def check(body, no_skills):
