@@ -3,6 +3,7 @@ import { Briefcase, MapPin } from "lucide-react";
 import { cn } from "cn";
 import { formatDate } from "@/lib/formatDate";
 import type { OpenListing } from "@/lib/listingApi";
+import { formatPercent } from "@/lib/listingDetails";
 import { employmentTypeLabel } from "@/lib/listingOptions";
 import CompanyTile from "./CompanyTile";
 
@@ -40,9 +41,14 @@ export default function JobCard({ listing, to, current, showRole }: JobCardProps
               {employmentTypeLabel(listing.employment_type)}
             </span>
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
             {showRole && (
               <span className="rounded-lg bg-muted px-2 py-0.5 font-medium text-foreground">{listing.role_title}</span>
+            )}
+            {listing.match && (
+              <span className="rounded-lg bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-800 tabular-nums">
+                {formatPercent(listing.match.percent)} match
+              </span>
             )}
             <span className="text-muted-foreground tabular-nums">
               Posted <time dateTime={listing.posted_at}>{formatDate(listing.posted_at)}</time>

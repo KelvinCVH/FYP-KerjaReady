@@ -1,10 +1,16 @@
+import type { OpenListing } from "./listingApi";
 import { formatCount } from "./listingDetails";
 import { LOCATIONS } from "./listingOptions";
 import type { Role } from "./profileApi";
 
 export const ALL = "all";
+export const MATCH_ON = "on";
+export const BEST_MATCH = "best";
+export const NEWEST = "newest";
 
 export type RoleFilter = number | typeof ALL;
+
+export type JobSort = typeof BEST_MATCH | typeof NEWEST;
 
 const ROLE_ID = /^[1-9][0-9]{0,14}$/;
 
@@ -29,7 +35,21 @@ export function resolveRole(
   return targetRoleId ?? ALL;
 }
 
-export function resultsText(count: number, roleTitle: string | null, location: string | null) {
+export function readMatchParam(value: string | null) {
+  return value === MATCH_ON;
+}
+
+export function readSortParam(value: string | null): JobSort {
+  return value === BEST_MATCH ? BEST_MATCH : NEWEST;
+}
+
+export function sortListings(listings: OpenListing[], sort: JobSort) {
+  if (sort === NEWEST) return listings;
+  return [...listings].sort((a, b) => (b.match?.percent ?? -1) - (a.match?.percent ?? -1));
+}
+
+export function resultsText(count: number, roleTitle: string | null, location: string | null, bestFirst = false) {
   const jobs = `${formatCount(count)} open ${count === 1 ? "job" : "jobs"}`;
-  return `${jobs}${roleTitle ? ` for ${roleTitle}` : ""}${location ? ` in ${location}` : ""}`;
+  const order = bestFirst && count >= 2 ? ", best match first" : "";
+  return `${jobs}${roleTitle ? ` for ${roleTitle}` : ""}${location ? ` in ${location}` : ""}${order}`;
 }

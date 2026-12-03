@@ -1,4 +1,4 @@
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
 import { Briefcase, Search, X } from "lucide-react";
 import JobCard from "@/components/jobs/JobCard";
@@ -6,17 +6,33 @@ import JobDetail, { JobUnavailable } from "@/components/jobs/JobDetail";
 import JobFilters from "@/components/jobs/JobFilters";
 import JobsMessagePanel from "@/components/jobs/JobsMessagePanel";
 import { JobDetailSkeleton, JobFiltersSkeleton, JobListSkeleton } from "@/components/jobs/JobsSkeleton";
+import JobSortSelect from "@/components/jobs/JobSortSelect";
+import MatchScoresStrip from "@/components/jobs/MatchScoresStrip";
 import TargetRoleBanner from "@/components/jobs/TargetRoleBanner";
+import UploadResumeNotice from "@/components/jobs/UploadResumeNotice";
 import ProfileLoadError from "@/components/profile/ProfileLoadError";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/hooks/useApiData";
 import { useKeyedApiData } from "@/hooks/useKeyedApiData";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { ALL, readLocationParam, readRoleParam, resolveRole, resultsText } from "@/lib/jobFilters";
+import {
+  ALL,
+  BEST_MATCH,
+  MATCH_ON,
+  NEWEST,
+  readLocationParam,
+  readMatchParam,
+  readRoleParam,
+  readSortParam,
+  resolveRole,
+  resultsText,
+  sortListings,
+} from "@/lib/jobFilters";
 import { getOpenListings, isListingId } from "@/lib/listingApi";
 import { getCandidateProfile, getRoles } from "@/lib/profileApi";
 
 const LOAD_FAILED = "We couldn’t load the jobs. Try again.";
+const KEPT_ON_CLEAR = ["match", "sort"];
 
 function JobColumns({ list, detail }: { list: ReactNode; detail: ReactNode }) {
   return (
@@ -36,32 +52,51 @@ export default function JobsPage() {
   const { state: profile, retry: retryProfile } = useApiData(getCandidateProfile);
   const { state: roles, retry: retryRoles } = useApiData(getRoles);
   const roleTrigger = useRef<HTMLButtonElement>(null);
+  const sortTrigger = useRef<HTMLButtonElement>(null);
+  const focusSortWhenScored = useRef(false);
 
   const roleList = roles.status === "ready" ? roles.data : null;
   const targetRoleId = profile.status === "ready" ? (profile.data.target_role?.role_id ?? null) : undefined;
   const location = readLocationParam(searchParams.get("location"));
   const role = resolveRole(readRoleParam(searchParams.get("role")), roleList, targetRoleId);
+  const matchOn = readMatchParam(searchParams.get("match"));
+  const sortParam = readSortParam(searchParams.get("sort"));
 
-  const listingsKey = role === undefined ? null : `${role}|${location ?? ""}`;
+  const listingsKey = role === undefined ? null : `${role}|${location ?? ""}|${matchOn ? MATCH_ON : ""}`;
   const loadListings = useCallback(
-    () => getOpenListings({ roleId: typeof role === "number" ? role : null, location }),
-    [role, location],
+    () => getOpenListings({ roleId: typeof role === "number" ? role : null, location, match: matchOn }),
+    [role, location, matchOn],
   );
-  const { state: listings, retry: retryListings } = useKeyedApiData(listingsKey, loadListings);
+  const { state: listings, retry: retryListings, latest } = useKeyedApiData(listingsKey, loadListings);
 
   const pageError =
     roles.status === "error" ? roles : role === undefined && profile.status === "error" ? profile : null;
-  const results = listings.status === "ready" ? listings.data : null;
+  const page = listings.status === "ready" ? listings.data : null;
+  const resume = page ? page.resume : listings.status === "loading" ? latest?.resume : undefined;
+  const scored = matchOn && page !== null && page.resume !== null;
+  const sort = scored ? sortParam : NEWEST;
+  const results = page ? sortListings(page.listings, sort) : null;
   const roleTitle = typeof role === "number" ? (roleList?.find((item) => item.role_id === role)?.title ?? null) : null;
   const filtered = role !== ALL || location !== null;
+  const hasJobs = results === null || results.length > 0;
+  const showStrip = !pageError && !scored && hasJobs;
+  const showUploadNotice = !pageError && resume === null && hasJobs;
+  const showSort = scored && results !== null && results.length > 0;
 
   let status = "";
   if (!pageError && listings.status !== "error") {
-    status = results && roleList ? resultsText(results.length, roleTitle, location) : "Loading jobs…";
+    status =
+      results && roleList ? resultsText(results.length, roleTitle, location, sort === BEST_MATCH) : "Loading jobs…";
   }
 
   const urlId = listingId ?? null;
   const shownId = urlId ?? (results && results.length > 0 ? String(results[0].listing_id) : null);
+
+  useEffect(() => {
+    if (listings.status === "loading" || !focusSortWhenScored.current) return;
+    focusSortWhenScored.current = false;
+    if (scored) sortTrigger.current?.focus();
+  }, [listings.status, scored]);
 
   function retryPage() {
     if (roles.status === "error") retryRoles();
@@ -78,14 +113,33 @@ export default function JobsPage() {
   }
 
   function clearFilters() {
-    setSearchParams({ role: ALL });
+    setSearchParams((current) => {
+      const next = new URLSearchParams({ role: ALL });
+      for (const name of KEPT_ON_CLEAR) {
+        const value = current.get(name);
+        if (value !== null) next.set(name, value);
+      }
+      return next;
+    });
     roleTrigger.current?.focus();
+  }
+
+  function showMatchScores() {
+    focusSortWhenScored.current = true;
+    setParam("match", MATCH_ON);
   }
 
   function renderDetail() {
     if (shownId === null) return null;
     if (!isListingId(shownId)) return <JobUnavailable />;
-    return <JobDetail key={shownId} listingId={shownId} />;
+    return (
+      <JobDetail
+        key={`${shownId}|${matchOn ? MATCH_ON : ""}`}
+        listingId={shownId}
+        match={matchOn}
+        onShowMatchScores={showMatchScores}
+      />
+    );
   }
 
   function renderContent() {
@@ -189,11 +243,36 @@ export default function JobsPage() {
         </div>
       )}
 
-      <p role="status" className="mt-5 min-h-5 text-sm text-muted-foreground tabular-nums">
-        {status}
-      </p>
+      {showStrip && resume && (
+        <div className="mt-5">
+          <MatchScoresStrip
+            fileName={resume.file_name}
+            pending={matchOn && listings.status === "loading"}
+            onShow={showMatchScores}
+          />
+        </div>
+      )}
 
-      <div className="mt-3">{renderContent()}</div>
+      {showUploadNotice && (
+        <div className="mt-5">
+          <UploadResumeNotice>Upload your resume to see how well you match each job.</UploadResumeNotice>
+        </div>
+      )}
+
+      <div className="mt-5 flex min-h-5 items-center justify-between gap-4">
+        <p role="status" className="min-w-0 text-sm text-muted-foreground tabular-nums">
+          {status}
+        </p>
+        {showSort && (
+          <JobSortSelect
+            sort={sort}
+            triggerRef={sortTrigger}
+            onSortChange={(value) => setParam("sort", value === BEST_MATCH ? BEST_MATCH : null)}
+          />
+        )}
+      </div>
+
+      <div className="mt-5">{renderContent()}</div>
     </div>
   );
 }

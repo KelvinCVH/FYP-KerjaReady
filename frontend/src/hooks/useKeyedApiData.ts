@@ -33,6 +33,7 @@ export function useKeyedApiData<T>(key: string | null, load: () => Promise<T>) {
 
   const state: ApiDataState<T> =
     key !== null && settled !== null && settled.key === key ? settled.state : { status: "loading" };
+  const latest = settled !== null && settled.state.status === "ready" ? settled.state.data : null;
 
-  return { state, retry };
+  return { state, retry, latest };
 }

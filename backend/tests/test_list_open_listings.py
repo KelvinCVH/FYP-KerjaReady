@@ -3,6 +3,7 @@ import json
 import pytest
 
 from conftest import USER_ID, FakeDatabase, load_function
+from kerjaready_shared import match_scores
 
 list_open_listings = load_function("list-open-listings")
 ROUTE = "GET /candidate/listings"
@@ -40,10 +41,14 @@ ROWS = [
 ]
 
 
-def database_with(rows=ROWS):
+def database_with(rows=ROWS, resume=None, scored_rows=None):
     def answer(sql, params):
+        if sql == match_scores.LATEST_ASSESSED_RESUME:
+            return [resume] if resume else []
         if sql == list_open_listings.OPEN_LISTINGS:
             return rows
+        if sql == list_open_listings.SCORED_OPEN_LISTINGS:
+            return scored_rows if scored_rows is not None else []
         raise AssertionError(f"Unexpected query: {sql}")
     return FakeDatabase(answer)
 
@@ -58,6 +63,7 @@ def event(query=None, group="candidate"):
 
 def call(monkeypatch, database, query=None, group="candidate"):
     monkeypatch.setattr(list_open_listings, "run_query", database)
+    monkeypatch.setattr(list_open_listings.match_scores, "run_query", database)
     response = list_open_listings.handler(event(query, group), None)
     return response["statusCode"], json.loads(response["body"])
 
@@ -66,11 +72,18 @@ def select_list(sql):
     return sql.split("FROM job_listings", 1)[0]
 
 
+def listings_query(database):
+    return database.queries[-1]
+
+
+LOOKUP = (match_scores.LATEST_ASSESSED_RESUME, {"user_id": USER_ID})
+
+
 def test_listings_come_back_in_the_query_order_with_every_field(monkeypatch):
     status, body = call(monkeypatch, database_with())
 
     assert status == 200
-    assert body == {"listings": ROWS}
+    assert body == {"listings": ROWS, "resume": None}
 
 
 def test_only_open_listings_are_read_newest_first():
@@ -88,27 +101,27 @@ def test_the_company_comes_from_the_recruiters_user_row_and_the_role_from_roles(
 
 
 @pytest.mark.parametrize("query", [None, {}])
-def test_without_filters_both_are_sent_as_null_in_one_query(monkeypatch, query):
+def test_without_filters_both_are_sent_as_null_in_one_listings_query(monkeypatch, query):
     database = database_with()
     call(monkeypatch, database, query)
 
-    assert database.queries == [(list_open_listings.OPEN_LISTINGS, {"role_id": None, "location": None})]
+    assert database.queries == [LOOKUP, (list_open_listings.OPEN_LISTINGS, {"role_id": None, "location": None})]
 
 
 def test_the_role_filter_alone(monkeypatch):
     database = database_with()
     call(monkeypatch, database, {"role_id": "4"})
 
-    assert database.queries[0][1] == {"role_id": 4, "location": None}
-    assert "(CAST(:role_id AS bigint) IS NULL OR jl.role_id = CAST(:role_id AS bigint))" in database.queries[0][0]
+    assert listings_query(database)[1] == {"role_id": 4, "location": None}
+    assert "(CAST(:role_id AS bigint) IS NULL OR jl.role_id = CAST(:role_id AS bigint))" in listings_query(database)[0]
 
 
 def test_the_location_filter_alone(monkeypatch):
     database = database_with()
     call(monkeypatch, database, {"location": "Kuala Lumpur"})
 
-    assert database.queries[0][1] == {"role_id": None, "location": "Kuala Lumpur"}
-    assert "(CAST(:location AS text) IS NULL OR jl.location = CAST(:location AS text))" in database.queries[0][0]
+    assert listings_query(database)[1] == {"role_id": None, "location": "Kuala Lumpur"}
+    assert "(CAST(:location AS text) IS NULL OR jl.location = CAST(:location AS text))" in listings_query(database)[0]
 
 
 def test_both_filters_together(monkeypatch):
@@ -116,12 +129,13 @@ def test_both_filters_together(monkeypatch):
     status, _ = call(monkeypatch, database, {"role_id": "4", "location": "Remote"})
 
     assert status == 200
-    assert database.queries == [(list_open_listings.OPEN_LISTINGS, {"role_id": 4, "location": "Remote"})]
+    assert database.queries == [LOOKUP, (list_open_listings.OPEN_LISTINGS, {"role_id": 4, "location": "Remote"})]
 
 
 def test_the_filters_are_sent_as_typed_parameters(monkeypatch):
     sent = []
     monkeypatch.setattr(list_open_listings, "run_query", lambda sql, parameters: sent.append(parameters) or [])
+    monkeypatch.setattr(list_open_listings.match_scores, "run_query", lambda sql, parameters: [])
     list_open_listings.handler(event({"role_id": "4", "location": "Penang"}), None)
     list_open_listings.handler(event(), None)
 
@@ -160,13 +174,13 @@ def test_the_role_is_checked_before_the_location(monkeypatch):
 
 def test_an_unknown_role_gives_an_empty_list(monkeypatch):
     status, body = call(monkeypatch, database_with(rows=[]), {"role_id": "999"})
-    assert status == 200 and body == {"listings": []}
+    assert status == 200 and body == {"listings": [], "resume": None}
 
 
 def test_the_largest_role_id_is_accepted(monkeypatch):
     database = database_with()
     status, _ = call(monkeypatch, database, {"role_id": "9" * 18})
-    assert status == 200 and database.queries[0][1]["role_id"] == 999999999999999999
+    assert status == 200 and listings_query(database)[1]["role_id"] == 999999999999999999
 
 
 def test_no_recruiter_details_are_selected_or_returned(monkeypatch):
@@ -188,4 +202,125 @@ def test_nothing_is_logged(monkeypatch, capsys):
 def test_a_recruiter_cannot_browse_candidate_listings(monkeypatch):
     database = database_with()
     status, _ = call(monkeypatch, database, group="recruiter")
+    assert status == 403 and database.queries == []
+
+
+RESUME_ROW = {"resume_id": 331, "file_name": "Nurul_Aina_Resume_v3.pdf", "assessed_at": "2026-11-17T08:12:00Z"}
+RESUME = {"file_name": "Nurul_Aina_Resume_v3.pdf", "assessed_at": "2026-11-17T08:12:00Z"}
+COUNTS = [(10, 14), (5, 6), (0, 8)]
+SCORED_ROWS = [
+    {**row, "evidenced_count": evidenced, "required_count": required}
+    for row, (evidenced, required) in zip(ROWS, COUNTS)
+]
+INVALID_MATCH = {"message": "Check the request and try again."}
+
+
+def scored_database(scored_rows=SCORED_ROWS):
+    return database_with(resume=RESUME_ROW, scored_rows=scored_rows)
+
+
+def test_match_scores_come_with_each_listing_for_the_latest_assessed_resume(monkeypatch):
+    status, body = call(monkeypatch, scored_database(), {"match": "true"})
+
+    assert status == 200
+    assert body["resume"] == RESUME
+    assert [listing["match"] for listing in body["listings"]] == [
+        {"percent": 71, "evidenced_count": 10, "required_count": 14},
+        {"percent": 83, "evidenced_count": 5, "required_count": 6},
+        {"percent": 0, "evidenced_count": 0, "required_count": 8},
+    ]
+    assert [listing["listing_id"] for listing in body["listings"]] == [12, 15, 8]
+    assert all(set(listing) == {*ROWS[0], "match"} for listing in body["listings"])
+
+
+def test_scoring_takes_two_queries_whatever_the_number_of_listings(monkeypatch):
+    many = [{**SCORED_ROWS[0], "listing_id": number} for number in range(1, 41)]
+    database = scored_database(many)
+    status, body = call(monkeypatch, database, {"match": "true", "role_id": "4", "location": "Selangor"})
+
+    assert status == 200 and len(body["listings"]) == 40
+    assert database.queries == [
+        LOOKUP,
+        (list_open_listings.SCORED_OPEN_LISTINGS, {"role_id": 4, "location": "Selangor", "resume_id": 331}),
+    ]
+
+
+def test_without_match_the_resume_is_still_returned_but_no_score(monkeypatch):
+    database = database_with(resume=RESUME_ROW)
+    status, body = call(monkeypatch, database)
+
+    assert status == 200
+    assert body == {"listings": ROWS, "resume": RESUME}
+    assert [sql for sql, _ in database.queries] == [match_scores.LATEST_ASSESSED_RESUME, list_open_listings.OPEN_LISTINGS]
+
+
+def test_without_an_assessed_resume_match_gives_no_score(monkeypatch):
+    database = database_with()
+    status, body = call(monkeypatch, database, {"match": "true"})
+
+    assert status == 200
+    assert body == {"listings": ROWS, "resume": None}
+    assert all("match" not in listing for listing in body["listings"])
+    assert [sql for sql, _ in database.queries] == [match_scores.LATEST_ASSESSED_RESUME, list_open_listings.OPEN_LISTINGS]
+
+
+def test_only_the_signed_in_candidates_resume_is_used(monkeypatch):
+    database = scored_database()
+    call(monkeypatch, database, {"match": "true", "resume_id": "999", "user_id": "someone-else"})
+
+    assert database.queries[0] == LOOKUP
+    assert listings_query(database)[1]["resume_id"] == 331
+
+
+def test_the_score_uses_the_listings_own_skills_not_the_role_profile():
+    sql = list_open_listings.SCORED_OPEN_LISTINGS
+    assert "FROM listing_skills ls" in sql
+    assert "WHERE ls.listing_id = jl.listing_id" in sql
+    assert "LEFT JOIN resume_skills rs ON rs.resume_id = :resume_id AND rs.skill_id = ls.skill_id" in sql
+    for other in ("role_skills", "match_results", "job_postings"):
+        assert other not in sql
+
+
+def test_every_match_method_counts_as_evidenced():
+    sql = list_open_listings.SCORED_OPEN_LISTINGS
+    assert "count(rs.skill_id) AS evidenced_count" in sql
+    assert "match_method" not in sql
+
+
+def test_the_scored_query_keeps_the_filters_and_the_newest_first_order():
+    plain = list_open_listings.OPEN_LISTINGS
+    scored = list_open_listings.SCORED_OPEN_LISTINGS
+    assert plain.split("WHERE jl.status", 1)[1] == scored.split("WHERE jl.status", 1)[1]
+    assert select_list(plain).strip() in select_list(scored)
+
+
+@pytest.mark.parametrize("match", ["false", "", "TRUE", "1", "on", "true,true", " true"])
+def test_an_invalid_match_gives_400_without_a_query(monkeypatch, match):
+    database = scored_database()
+    status, body = call(monkeypatch, database, {"match": match})
+
+    assert status == 400 and body == INVALID_MATCH
+    assert database.queries == []
+
+
+def test_no_resume_id_text_or_evidence_is_returned(monkeypatch):
+    leaky_resume = {**RESUME_ROW, "extracted_text": "Built APIs", "evidence_excerpt": "Built APIs"}
+    database = database_with(resume=leaky_resume, scored_rows=SCORED_ROWS)
+    _, body = call(monkeypatch, database, {"match": "true"})
+
+    assert body["resume"] == RESUME
+    for listing in body["listings"]:
+        assert "resume_id" not in listing and "evidenced_count" not in listing
+
+
+def test_scoring_logs_nothing(monkeypatch, capsys):
+    call(monkeypatch, scored_database(), {"match": "true"})
+    call(monkeypatch, database_with(), {"match": "true"})
+    call(monkeypatch, scored_database(), {"match": "yes"})
+    assert capsys.readouterr().out == ""
+
+
+def test_a_recruiter_cannot_ask_for_match_scores(monkeypatch):
+    database = scored_database()
+    status, _ = call(monkeypatch, database, {"match": "true"}, group="recruiter")
     assert status == 403 and database.queries == []
