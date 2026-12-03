@@ -43,6 +43,32 @@ export type ListingToEdit = {
   skills: ListingSkill[];
 };
 
+export type OpenListing = {
+  listing_id: number;
+  title: string;
+  company_name: string;
+  role_title: string;
+  location: string;
+  employment_type: string;
+  posted_at: string;
+};
+
+export type OpenListingDetail = OpenListing & {
+  description: string;
+  skills: string[];
+};
+
+export type OpenListingQuery = {
+  roleId: number | null;
+  location: string | null;
+};
+
+const LISTING_ID = /^[1-9][0-9]{0,17}$/;
+
+export function isListingId(text: string) {
+  return LISTING_ID.test(text);
+}
+
 export async function getSkills() {
   const { skills } = await apiGet<{ skills: Skill[] }>("/skills");
   return skills;
@@ -76,4 +102,19 @@ export async function updateListing(listingId: number, listing: ListingInput) {
 
 export async function closeListing(listingId: number) {
   await apiSend<{ listing_id: number; status: ListingStatus }>("POST", `/recruiter/listings/${listingId}/close`);
+}
+
+export async function getOpenListings({ roleId, location }: OpenListingQuery) {
+  const query = [
+    roleId === null ? null : `role_id=${roleId}`,
+    location === null ? null : `location=${encodeURIComponent(location)}`,
+  ].filter(Boolean);
+  const path = query.length > 0 ? `/candidate/listings?${query.join("&")}` : "/candidate/listings";
+  const { listings } = await apiGet<{ listings: OpenListing[] }>(path);
+  return listings;
+}
+
+export async function getOpenListing(listingId: string) {
+  const { listing } = await apiGet<{ listing: OpenListingDetail }>(`/candidate/listings/${listingId}`);
+  return listing;
 }

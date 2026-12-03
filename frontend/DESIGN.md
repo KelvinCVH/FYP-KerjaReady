@@ -5,11 +5,12 @@ Rationale and sources: `docs/design-system-justification.md`.
 
 ## 1. Scope and Workflow
 
+- KerjaReady targets desktop browsers (1280 px and wider). Phone layouts and 390 px checks are out of scope.
 - Applies to every page in `frontend/`.
 - Landing page (`/`): also apply the Taste skill (`design-taste-frontend`) with the dials in Section 11.
 - App pages (auth, candidate, recruiter): follow this file only. The Taste skill does not cover dashboards, tables or multi-step forms.
 - When an approved mockup exists in `docs/mockups/<story-key>-<page>.png`, it is the visual source of truth. Use the `image-to-code` skill and skip its image-generation step.
-- After each UI story: run the `web-design-guidelines` audit, then capture Playwright screenshots of every changed route at 1280px and 390px wide.
+- After each UI story: run the `web-design-guidelines` audit, then capture Playwright screenshots of every changed route at 1280px wide.
 
 ## 2. Design Read
 
@@ -97,10 +98,10 @@ Every status shows a text label and an icon. Colour is never the only signal.
 ## 7. Spacing and Layout
 
 - Use the Tailwind spacing scale only. No arbitrary pixel values unless documented here.
-- App shell: sidebar `w-56`, content padding `p-6 md:p-8`, content width `max-w-5xl`.
+- App shell: sidebar `w-56`, content padding `p-8`, content width `max-w-5xl`.
 - Exception, Resume page: from `2xl`, a 20rem Past Assessments panel sits beside the main column, using `grid-cols-[minmax(0,64rem)_20rem] gap-6`. The main column is still at most `max-w-5xl` (64rem), and narrows slightly between 1536px and about 1660px so the panel fits. Below `2xl`, the page is one `max-w-5xl` column with the panel below the main content. At every width the panel starts open, and its heading is a button that collapses it.
 - Landing page: container `max-w-7xl mx-auto px-4 md:px-8`, sections `py-20 md:py-28`.
-- Use CSS Grid or flex-wrap for multi-column layouts. Every multi-column layout declares its single-column layout below 768px.
+- Use CSS Grid or flex-wrap for multi-column layouts.
 - Use `min-h-[100dvh]`, never `h-screen`.
 - Group content with spacing and dividers before using cards. Never put cards inside cards.
 - Exception: on the landing page, a component preview (Section 11) may sit inside a panel, because it illustrates real UI rather than grouping content.
@@ -225,4 +226,4 @@ Base: shadcn/ui components in `src/components/ui/` (Nova preset, Radix). Add new
 - The UI follows this file and matches the approved mockup, if one exists.
 - `npm run build` passes with no errors.
 - The `web-design-guidelines` audit has no unresolved findings.
-- Playwright: every changed route loads with no console errors, with screenshots saved at 1280px and 390px wide in `docs/screenshots/<story-key>/`.
+- Playwright: every changed route loads with no console errors, with screenshots saved at 1280px wide in `docs/screenshots/<story-key>/`.
