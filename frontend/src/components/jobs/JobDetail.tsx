@@ -1,17 +1,25 @@
 import { useCallback, useId } from "react";
 import { CircleSlash } from "lucide-react";
 import ProfileLoadError from "@/components/profile/ProfileLoadError";
+import { Button } from "@/components/ui/button";
 import { useApiData } from "@/hooks/useApiData";
 import { formatDate } from "@/lib/formatDate";
 import { getOpenListing } from "@/lib/listingApi";
-import { formatCount } from "@/lib/listingDetails";
 import { employmentTypeLabel } from "@/lib/listingOptions";
 import CompanyTile from "./CompanyTile";
 import JobsMessagePanel from "./JobsMessagePanel";
 import { JobDetailSkeleton } from "./JobsSkeleton";
+import MatchScoreSummary from "./MatchScoreSummary";
+import RequiredSkills from "./RequiredSkills";
+import UploadResumeNotice from "./UploadResumeNotice";
 
 const LOAD_FAILED = "We couldn’t load this job. Try again.";
-const countChip = "rounded-lg bg-muted px-2 py-0.5 text-sm font-medium text-muted-foreground tabular-nums";
+
+type JobDetailProps = {
+  listingId: string;
+  match: boolean;
+  onShowMatchScores: () => void;
+};
 
 export function JobUnavailable() {
   return (
@@ -21,9 +29,22 @@ export function JobUnavailable() {
   );
 }
 
-export default function JobDetail({ listingId }: { listingId: string }) {
+function ShowMatchScoresPrompt({ onShow }: { onShow: () => void }) {
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-background px-4 py-3">
+      <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+        Show match scores to see which of this job’s required skills your resume evidences.
+      </p>
+      <Button type="button" variant="outline" onClick={onShow}>
+        Show Match Scores
+      </Button>
+    </div>
+  );
+}
+
+export default function JobDetail({ listingId, match, onShowMatchScores }: JobDetailProps) {
   const headingId = useId();
-  const load = useCallback(() => getOpenListing(listingId), [listingId]);
+  const load = useCallback(() => getOpenListing(listingId, match), [listingId, match]);
   const { state, retry } = useApiData(load);
 
   if (state.status === "loading") return <JobDetailSkeleton />;
@@ -39,8 +60,7 @@ export default function JobDetail({ listingId }: { listingId: string }) {
     );
   }
 
-  const listing = state.data;
-  const skillCount = listing.skills.length;
+  const { listing, resume } = state.data;
   const facts = [
     { term: "Role", detail: listing.role_title },
     { term: "Location", detail: listing.location },
@@ -82,26 +102,21 @@ export default function JobDetail({ listingId }: { listingId: string }) {
         ))}
       </dl>
 
-      <div className="mt-5">
-        <div className="flex items-center gap-2">
-          <h3 className="text-base font-semibold">Required Skills</h3>
-          <span aria-hidden="true" className={countChip}>
-            {formatCount(skillCount)}
-          </span>
+      {resume === null ? (
+        <div className="mt-5">
+          <UploadResumeNotice inset>Upload your resume to see your match score for this job.</UploadResumeNotice>
         </div>
-        {skillCount > 0 && (
-          <ul
-            aria-label={`${skillCount} required ${skillCount === 1 ? "skill" : "skills"}`}
-            className="mt-3 flex flex-wrap gap-2"
-          >
-            {listing.skills.map((skill) => (
-              <li key={skill} translate="no" className="rounded-lg bg-muted px-2.5 py-1 text-sm">
-                {skill}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      ) : listing.match ? (
+        <MatchScoreSummary match={listing.match} resume={resume} />
+      ) : (
+        <ShowMatchScoresPrompt onShow={onShowMatchScores} />
+      )}
+
+      <RequiredSkills
+        skills={listing.skills}
+        evidenced={listing.match ? listing.evidenced_skills : undefined}
+        notEvidenced={listing.match ? listing.not_evidenced_skills : undefined}
+      />
 
       <div className="mt-6">
         <h3 className="text-base font-semibold">Job Description</h3>

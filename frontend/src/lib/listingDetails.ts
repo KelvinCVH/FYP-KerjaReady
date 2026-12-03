@@ -23,6 +23,7 @@ export const EMPTY_DETAILS: ListingDetails = {
 };
 
 const numberFormat = new Intl.NumberFormat("en-MY");
+const percentFormat = new Intl.NumberFormat("en-MY", { style: "percent" });
 
 export function characterCount(text: string) {
   return Array.from(text).length;
@@ -30,6 +31,10 @@ export function characterCount(text: string) {
 
 export function formatCount(count: number) {
   return numberFormat.format(count);
+}
+
+export function formatPercent(percent: number) {
+  return percentFormat.format(percent / 100);
 }
 
 export function descriptionError(description: string) {

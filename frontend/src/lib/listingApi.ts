@@ -43,6 +43,17 @@ export type ListingToEdit = {
   skills: ListingSkill[];
 };
 
+export type MatchScore = {
+  percent: number;
+  evidenced_count: number;
+  required_count: number;
+};
+
+export type AssessedResume = {
+  file_name: string;
+  assessed_at: string;
+};
+
 export type OpenListing = {
   listing_id: number;
   title: string;
@@ -51,16 +62,30 @@ export type OpenListing = {
   location: string;
   employment_type: string;
   posted_at: string;
+  match?: MatchScore;
 };
 
 export type OpenListingDetail = OpenListing & {
   description: string;
   skills: string[];
+  evidenced_skills?: string[];
+  not_evidenced_skills?: string[];
+};
+
+export type OpenListings = {
+  listings: OpenListing[];
+  resume: AssessedResume | null;
+};
+
+export type OpenListingWithResume = {
+  listing: OpenListingDetail;
+  resume: AssessedResume | null;
 };
 
 export type OpenListingQuery = {
   roleId: number | null;
   location: string | null;
+  match: boolean;
 };
 
 const LISTING_ID = /^[1-9][0-9]{0,17}$/;
@@ -104,17 +129,16 @@ export async function closeListing(listingId: number) {
   await apiSend<{ listing_id: number; status: ListingStatus }>("POST", `/recruiter/listings/${listingId}/close`);
 }
 
-export async function getOpenListings({ roleId, location }: OpenListingQuery) {
+export async function getOpenListings({ roleId, location, match }: OpenListingQuery) {
   const query = [
     roleId === null ? null : `role_id=${roleId}`,
     location === null ? null : `location=${encodeURIComponent(location)}`,
+    match ? "match=true" : null,
   ].filter(Boolean);
   const path = query.length > 0 ? `/candidate/listings?${query.join("&")}` : "/candidate/listings";
-  const { listings } = await apiGet<{ listings: OpenListing[] }>(path);
-  return listings;
+  return apiGet<OpenListings>(path);
 }
 
-export async function getOpenListing(listingId: string) {
-  const { listing } = await apiGet<{ listing: OpenListingDetail }>(`/candidate/listings/${listingId}`);
-  return listing;
+export async function getOpenListing(listingId: string, match: boolean) {
+  return apiGet<OpenListingWithResume>(`/candidate/listings/${listingId}${match ? "?match=true" : ""}`);
 }
