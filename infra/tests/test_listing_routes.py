@@ -12,6 +12,8 @@ LISTING_FUNCTIONS = {
     "GET /recruiter/listings/{listing_id}": "kerjaready-get-listing",
     "PUT /recruiter/listings/{listing_id}": "kerjaready-update-listing",
     "POST /recruiter/listings/{listing_id}/close": "kerjaready-close-listing",
+    "GET /candidate/listings": "kerjaready-list-open-listings",
+    "GET /candidate/listings/{listing_id}": "kerjaready-get-open-listing",
 }
 
 

@@ -10,9 +10,8 @@ import { Button } from "@/components/ui/button";
 import { useApiData } from "@/hooks/useApiData";
 import { useListingFormData } from "@/hooks/useListingFormData";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { getListing, updateListing, type ListingInput, type ListingToEdit } from "@/lib/listingApi";
+import { getListing, isListingId, updateListing, type ListingInput, type ListingToEdit } from "@/lib/listingApi";
 
-const LISTING_ID = /^[1-9][0-9]{0,17}$/;
 const NOT_FOUND_MESSAGE = "We couldn’t find this listing.";
 const LOAD_FAILED = "We couldn’t load this listing. Try again.";
 
@@ -101,7 +100,7 @@ export default function EditListingPage() {
   usePageTitle("Edit Listing | KerjaReady");
 
   const { listingId = "" } = useParams();
-  const validId = LISTING_ID.test(listingId);
+  const validId = isListingId(listingId);
 
   return (
     <div className="max-w-3xl">
