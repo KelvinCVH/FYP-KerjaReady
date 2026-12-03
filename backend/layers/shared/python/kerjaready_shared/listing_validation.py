@@ -12,12 +12,14 @@ NO_SKILLS_TO_PUBLISH = {"message": "Add at least one skill before you publish th
 NO_SKILLS_TO_SAVE = {"message": "Add at least one skill before you save this listing."}
 INVALID_SKILLS = {"message": "Choose skills from the KerjaReady skill list."}
 NOT_FOUND = {"message": "We couldn't find this listing."}
+NO_LONGER_AVAILABLE = {"message": "This listing is no longer available."}
+INVALID_ROLE_FILTER = {"message": "Choose a role from the list."}
 
 ROLE = "SELECT role_id FROM roles WHERE role_id = :role_id"
 SKILLS = "SELECT skill_id FROM skills WHERE skill_id = ANY(CAST(string_to_array(:skill_ids, ',') AS bigint[]))"
 
 BIGINT_MAX = 2**63 - 1
-LISTING_ID = re.compile(r"[1-9][0-9]{0,17}")
+ID_TEXT = re.compile(r"[1-9][0-9]{0,17}")
 
 
 def is_id(value):
@@ -32,11 +34,18 @@ def long(name, value):
     return {"name": name, "value": {"longValue": value}}
 
 
-def path_listing_id(event):
-    value = (event.get("pathParameters") or {}).get("listing_id")
-    if not isinstance(value, str) or not LISTING_ID.fullmatch(value):
+def null(name):
+    return {"name": name, "value": {"isNull": True}}
+
+
+def parse_id(value):
+    if not isinstance(value, str) or not ID_TEXT.fullmatch(value):
         return None
     return int(value)
+
+
+def path_listing_id(event):
+    return parse_id((event.get("pathParameters") or {}).get("listing_id"))
 
 
 def check(body, no_skills):
