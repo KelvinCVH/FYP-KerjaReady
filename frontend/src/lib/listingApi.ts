@@ -54,6 +54,18 @@ export type AssessedResume = {
   assessed_at: string;
 };
 
+export type ApplicationStatus = "submitted" | "accepted" | "rejected";
+
+export type Application = {
+  applied_at: string;
+  status: ApplicationStatus;
+};
+
+export type SentApplication = {
+  application_id: number;
+  applied_at: string;
+};
+
 export type OpenListing = {
   listing_id: number;
   title: string;
@@ -62,6 +74,7 @@ export type OpenListing = {
   location: string;
   employment_type: string;
   posted_at: string;
+  application: Application | null;
   match?: MatchScore;
 };
 
@@ -141,4 +154,8 @@ export async function getOpenListings({ roleId, location, match }: OpenListingQu
 
 export async function getOpenListing(listingId: string, match: boolean) {
   return apiGet<OpenListingWithResume>(`/candidate/listings/${listingId}${match ? "?match=true" : ""}`);
+}
+
+export async function applyToListing(listingId: number) {
+  return apiSend<SentApplication>("POST", `/candidate/listings/${listingId}/apply`);
 }

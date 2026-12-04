@@ -18,7 +18,11 @@ export function useKeyedApiData<T>(key: string | null, load: () => Promise<T>) {
       (error: unknown) => {
         if (!active) return;
         const httpStatus = error instanceof ApiError ? error.status : 0;
-        setSettled({ key, state: { status: "error", httpStatus, message: getApiErrorMessage(error) } });
+        setSettled((current) =>
+          current !== null && current.key === key && current.state.status === "ready"
+            ? current
+            : { key, state: { status: "error", httpStatus, message: getApiErrorMessage(error) } },
+        );
       },
     );
     return () => {
@@ -31,9 +35,19 @@ export function useKeyedApiData<T>(key: string | null, load: () => Promise<T>) {
     setAttempt((count) => count + 1);
   }, []);
 
+  const refresh = useCallback(() => setAttempt((count) => count + 1), []);
+
+  const setData = useCallback((update: (data: T) => T) => {
+    setSettled((current) =>
+      current !== null && current.state.status === "ready"
+        ? { key: current.key, state: { status: "ready", data: update(current.state.data) } }
+        : current,
+    );
+  }, []);
+
   const state: ApiDataState<T> =
     key !== null && settled !== null && settled.key === key ? settled.state : { status: "loading" };
   const latest = settled !== null && settled.state.status === "ready" ? settled.state.data : null;
 
-  return { state, retry, latest };
+  return { state, retry, refresh, setData, latest };
 }

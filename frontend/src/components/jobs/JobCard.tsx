@@ -1,10 +1,12 @@
 import { Link } from "react-router";
 import { Briefcase, MapPin } from "lucide-react";
 import { cn } from "cn";
+import StatusBadge from "@/components/StatusBadge";
 import { formatDate } from "@/lib/formatDate";
 import type { OpenListing } from "@/lib/listingApi";
 import { formatPercent } from "@/lib/listingDetails";
 import { employmentTypeLabel } from "@/lib/listingOptions";
+import { STATUS } from "@/lib/status";
 import CompanyTile from "./CompanyTile";
 
 type JobCardProps = {
@@ -50,6 +52,7 @@ export default function JobCard({ listing, to, current, showRole }: JobCardProps
                 {formatPercent(listing.match.percent)} match
               </span>
             )}
+            {listing.application && <StatusBadge {...STATUS.submitted} label="Applied" />}
             <span className="text-muted-foreground tabular-nums">
               Posted <time dateTime={listing.posted_at}>{formatDate(listing.posted_at)}</time>
             </span>

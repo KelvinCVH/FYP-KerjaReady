@@ -58,7 +58,10 @@ def test_the_listing_comes_back_with_its_fields_and_skills(monkeypatch):
     status, body = call(monkeypatch, database_with())
 
     assert status == 200
-    assert json.loads(body) == {"listing": {**LISTING_ROW, "skills": ["AWS", "Docker", "Python"]}, "resume": None}
+    assert json.loads(body) == {
+        "listing": {**LISTING_ROW, "skills": ["AWS", "Docker", "Python"], "application": None},
+        "resume": None,
+    }
 
 
 def test_skills_are_read_in_alphabetical_order_for_this_listing(monkeypatch):
@@ -70,7 +73,8 @@ def test_skills_are_read_in_alphabetical_order_for_this_listing(monkeypatch):
         match_scores.LATEST_ASSESSED_RESUME,
         get_open_listing.LISTING_SKILLS,
     ]
-    assert database.queries[0][1] == database.queries[2][1] == {"listing_id": 12}
+    assert database.queries[0][1] == {"listing_id": 12, "user_id": USER_ID}
+    assert database.queries[2][1] == {"listing_id": 12}
     assert "ORDER BY s.name" in get_open_listing.LISTING_SKILLS
 
 
@@ -118,12 +122,12 @@ def test_closed_missing_and_invalid_give_the_identical_response(monkeypatch):
 
 def test_no_recruiter_details_are_selected_or_returned(monkeypatch):
     selected = get_open_listing.OPEN_LISTING.split("FROM job_listings", 1)[0]
-    for column in ("recruiter_id", "email", "full_name", "status", "applications", "count("):
+    for column in ("recruiter_id", "email", "full_name", "jl.status", "applications", "count("):
         assert column not in selected
 
     leaky = {**LISTING_ROW, "recruiter_id": USER_ID, "email": "recruiter@example.com", "status": "open"}
     _, body = call(monkeypatch, database_with(row=leaky))
-    assert set(json.loads(body)["listing"]) == {*LISTING_ROW, "skills"}
+    assert set(json.loads(body)["listing"]) == {*LISTING_ROW, "skills", "application"}
 
 
 def test_nothing_is_logged(monkeypatch, capsys):
@@ -176,7 +180,7 @@ def test_scoring_reads_the_listing_the_resume_and_the_scored_skills(monkeypatch)
     call(monkeypatch, database, query={"match": "true"})
 
     assert database.queries == [
-        (get_open_listing.OPEN_LISTING, {"listing_id": 12}),
+        (get_open_listing.OPEN_LISTING, {"listing_id": 12, "user_id": USER_ID}),
         (match_scores.LATEST_ASSESSED_RESUME, {"user_id": USER_ID}),
         (get_open_listing.SCORED_LISTING_SKILLS, {"listing_id": 12, "resume_id": 331}),
     ]
@@ -212,7 +216,10 @@ def test_without_match_the_resume_is_returned_and_the_skills_stay_plain(monkeypa
     body = json.loads(body)
 
     assert status == 200
-    assert body == {"listing": {**LISTING_ROW, "skills": ["AWS", "Docker", "Python"]}, "resume": RESUME}
+    assert body == {
+        "listing": {**LISTING_ROW, "skills": ["AWS", "Docker", "Python"], "application": None},
+        "resume": RESUME,
+    }
 
 
 def test_without_an_assessed_resume_match_gives_no_score(monkeypatch):
@@ -221,7 +228,7 @@ def test_without_an_assessed_resume_match_gives_no_score(monkeypatch):
     body = json.loads(body)
 
     assert status == 200 and body["resume"] is None
-    assert set(body["listing"]) == {*LISTING_ROW, "skills"}
+    assert set(body["listing"]) == {*LISTING_ROW, "skills", "application"}
     assert get_open_listing.SCORED_LISTING_SKILLS not in [sql for sql, _ in database.queries]
 
 
@@ -285,3 +292,46 @@ def test_a_recruiter_cannot_ask_for_a_match_score(monkeypatch):
     database = scored_database()
     status, _ = call(monkeypatch, database, group="recruiter", query={"match": "true"})
     assert status == 403 and database.queries == []
+
+
+APPLICATION_JOIN = "LEFT JOIN applications a ON a.listing_id = jl.listing_id AND a.candidate_id = CAST(:user_id AS uuid)"
+APPLIED = {"application_status": "submitted", "applied_at": "2026-12-04T03:15:00Z"}
+
+
+def test_the_application_join_only_reads_the_callers_own_application():
+    sql = get_open_listing.OPEN_LISTING
+    selected = sql.split("FROM job_listings", 1)[0]
+    assert APPLICATION_JOIN in sql
+    assert "a.status AS application_status" in selected
+    for column in ("application_id", "a.resume_id", "a.candidate_id,", "decision_reason"):
+        assert column not in selected
+
+
+def test_the_callers_application_comes_with_the_listing(monkeypatch):
+    status, body = call(monkeypatch, database_with(row={**LISTING_ROW, **APPLIED}))
+
+    assert status == 200
+    assert json.loads(body)["listing"]["application"] == {"applied_at": "2026-12-04T03:15:00Z", "status": "submitted"}
+
+
+def test_a_listing_the_caller_has_not_applied_to_has_a_null_application(monkeypatch):
+    row = {**LISTING_ROW, "application_status": None, "applied_at": None}
+    _, body = call(monkeypatch, database_with(row=row))
+    assert json.loads(body)["listing"]["application"] is None
+
+
+def test_the_application_is_looked_up_for_the_signed_in_candidate_only(monkeypatch):
+    database = scored_database()
+    call(monkeypatch, database, query={"match": "true", "user_id": "22222222-2222-2222-2222-222222222222"})
+
+    assert database.queries[0] == (get_open_listing.OPEN_LISTING, {"listing_id": 12, "user_id": USER_ID})
+    assert len(database.queries) == 3
+
+
+def test_no_application_or_resume_ids_are_returned(monkeypatch):
+    row = {**LISTING_ROW, **APPLIED, "application_id": 41, "resume_id": 331, "candidate_id": USER_ID}
+    _, body = call(monkeypatch, database_with(row=row))
+    listing = json.loads(body)["listing"]
+
+    assert set(listing) == {*LISTING_ROW, "skills", "application"}
+    assert set(listing["application"]) == {"applied_at", "status"}

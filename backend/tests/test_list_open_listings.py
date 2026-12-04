@@ -39,6 +39,7 @@ ROWS = [
         "posted_at": "2026-11-18T01:00:00Z",
     },
 ]
+LISTINGS = [{**row, "application": None} for row in ROWS]
 
 
 def database_with(rows=ROWS, resume=None, scored_rows=None):
@@ -83,7 +84,7 @@ def test_listings_come_back_in_the_query_order_with_every_field(monkeypatch):
     status, body = call(monkeypatch, database_with())
 
     assert status == 200
-    assert body == {"listings": ROWS, "resume": None}
+    assert body == {"listings": LISTINGS, "resume": None}
 
 
 def test_only_open_listings_are_read_newest_first():
@@ -105,14 +106,14 @@ def test_without_filters_both_are_sent_as_null_in_one_listings_query(monkeypatch
     database = database_with()
     call(monkeypatch, database, query)
 
-    assert database.queries == [LOOKUP, (list_open_listings.OPEN_LISTINGS, {"role_id": None, "location": None})]
+    assert database.queries == [LOOKUP, (list_open_listings.OPEN_LISTINGS, {"role_id": None, "location": None, "user_id": USER_ID})]
 
 
 def test_the_role_filter_alone(monkeypatch):
     database = database_with()
     call(monkeypatch, database, {"role_id": "4"})
 
-    assert listings_query(database)[1] == {"role_id": 4, "location": None}
+    assert listings_query(database)[1] == {"role_id": 4, "location": None, "user_id": USER_ID}
     assert "(CAST(:role_id AS bigint) IS NULL OR jl.role_id = CAST(:role_id AS bigint))" in listings_query(database)[0]
 
 
@@ -120,7 +121,7 @@ def test_the_location_filter_alone(monkeypatch):
     database = database_with()
     call(monkeypatch, database, {"location": "Kuala Lumpur"})
 
-    assert listings_query(database)[1] == {"role_id": None, "location": "Kuala Lumpur"}
+    assert listings_query(database)[1] == {"role_id": None, "location": "Kuala Lumpur", "user_id": USER_ID}
     assert "(CAST(:location AS text) IS NULL OR jl.location = CAST(:location AS text))" in listings_query(database)[0]
 
 
@@ -129,7 +130,7 @@ def test_both_filters_together(monkeypatch):
     status, _ = call(monkeypatch, database, {"role_id": "4", "location": "Remote"})
 
     assert status == 200
-    assert database.queries == [LOOKUP, (list_open_listings.OPEN_LISTINGS, {"role_id": 4, "location": "Remote"})]
+    assert database.queries == [LOOKUP, (list_open_listings.OPEN_LISTINGS, {"role_id": 4, "location": "Remote", "user_id": USER_ID})]
 
 
 def test_the_filters_are_sent_as_typed_parameters(monkeypatch):
@@ -142,10 +143,12 @@ def test_the_filters_are_sent_as_typed_parameters(monkeypatch):
     assert sent[0] == [
         {"name": "role_id", "value": {"longValue": 4}},
         {"name": "location", "value": {"stringValue": "Penang"}},
+        {"name": "user_id", "value": {"stringValue": USER_ID}},
     ]
     assert sent[1] == [
         {"name": "role_id", "value": {"isNull": True}},
         {"name": "location", "value": {"isNull": True}},
+        {"name": "user_id", "value": {"stringValue": USER_ID}},
     ]
 
 
@@ -185,12 +188,12 @@ def test_the_largest_role_id_is_accepted(monkeypatch):
 
 def test_no_recruiter_details_are_selected_or_returned(monkeypatch):
     selected = select_list(list_open_listings.OPEN_LISTINGS)
-    for column in ("recruiter_id", "email", "full_name", "status", "applications", "count("):
+    for column in ("recruiter_id", "email", "full_name", "jl.status", "applications", "count("):
         assert column not in selected
 
     leaky = [{**row, "recruiter_id": USER_ID, "email": "recruiter@example.com", "applicant_count": 3} for row in ROWS]
     _, body = call(monkeypatch, database_with(rows=leaky))
-    assert all(set(listing) == set(ROWS[0]) for listing in body["listings"])
+    assert all(set(listing) == {*ROWS[0], "application"} for listing in body["listings"])
 
 
 def test_nothing_is_logged(monkeypatch, capsys):
@@ -230,7 +233,7 @@ def test_match_scores_come_with_each_listing_for_the_latest_assessed_resume(monk
         {"percent": 0, "evidenced_count": 0, "required_count": 8},
     ]
     assert [listing["listing_id"] for listing in body["listings"]] == [12, 15, 8]
-    assert all(set(listing) == {*ROWS[0], "match"} for listing in body["listings"])
+    assert all(set(listing) == {*ROWS[0], "application", "match"} for listing in body["listings"])
 
 
 def test_scoring_takes_two_queries_whatever_the_number_of_listings(monkeypatch):
@@ -241,7 +244,7 @@ def test_scoring_takes_two_queries_whatever_the_number_of_listings(monkeypatch):
     assert status == 200 and len(body["listings"]) == 40
     assert database.queries == [
         LOOKUP,
-        (list_open_listings.SCORED_OPEN_LISTINGS, {"role_id": 4, "location": "Selangor", "resume_id": 331}),
+        (list_open_listings.SCORED_OPEN_LISTINGS, {"role_id": 4, "location": "Selangor", "user_id": USER_ID, "resume_id": 331}),
     ]
 
 
@@ -250,7 +253,7 @@ def test_without_match_the_resume_is_still_returned_but_no_score(monkeypatch):
     status, body = call(monkeypatch, database)
 
     assert status == 200
-    assert body == {"listings": ROWS, "resume": RESUME}
+    assert body == {"listings": LISTINGS, "resume": RESUME}
     assert [sql for sql, _ in database.queries] == [match_scores.LATEST_ASSESSED_RESUME, list_open_listings.OPEN_LISTINGS]
 
 
@@ -259,7 +262,7 @@ def test_without_an_assessed_resume_match_gives_no_score(monkeypatch):
     status, body = call(monkeypatch, database, {"match": "true"})
 
     assert status == 200
-    assert body == {"listings": ROWS, "resume": None}
+    assert body == {"listings": LISTINGS, "resume": None}
     assert all("match" not in listing for listing in body["listings"])
     assert [sql for sql, _ in database.queries] == [match_scores.LATEST_ASSESSED_RESUME, list_open_listings.OPEN_LISTINGS]
 
@@ -324,3 +327,55 @@ def test_a_recruiter_cannot_ask_for_match_scores(monkeypatch):
     database = scored_database()
     status, _ = call(monkeypatch, database, {"match": "true"}, group="recruiter")
     assert status == 403 and database.queries == []
+
+
+APPLICATION_JOIN = "LEFT JOIN applications a ON a.listing_id = jl.listing_id AND a.candidate_id = CAST(:user_id AS uuid)"
+APPLIED_ROW = {**ROWS[0], "application_status": "submitted", "applied_at": "2026-12-04T03:15:00Z"}
+NOT_APPLIED_ROWS = [{**row, "application_status": None, "applied_at": None} for row in ROWS[1:]]
+
+
+@pytest.mark.parametrize("sql", [list_open_listings.OPEN_LISTINGS, list_open_listings.SCORED_OPEN_LISTINGS])
+def test_the_application_join_only_reads_the_callers_own_application(sql):
+    assert APPLICATION_JOIN in sql
+    assert "a.status AS application_status" in select_list(sql)
+    assert "AS applied_at" in select_list(sql)
+    for column in ("application_id", "a.resume_id", "a.candidate_id,", "decision_reason"):
+        assert column not in select_list(sql)
+
+
+def test_each_listing_carries_the_callers_application_or_null(monkeypatch):
+    status, body = call(monkeypatch, database_with(rows=[APPLIED_ROW, *NOT_APPLIED_ROWS]))
+
+    assert status == 200
+    assert [listing["application"] for listing in body["listings"]] == [
+        {"applied_at": "2026-12-04T03:15:00Z", "status": "submitted"},
+        None,
+        None,
+    ]
+
+
+def test_scored_listings_carry_the_application_too(monkeypatch):
+    scored = [{**APPLIED_ROW, "evidenced_count": 10, "required_count": 14}]
+    database = scored_database(scored)
+    status, body = call(monkeypatch, database, {"match": "true"})
+
+    assert status == 200
+    assert body["listings"][0]["application"] == {"applied_at": "2026-12-04T03:15:00Z", "status": "submitted"}
+    assert body["listings"][0]["match"]["percent"] == 71
+    assert len(database.queries) == 2
+
+
+def test_the_application_is_looked_up_for_the_signed_in_candidate_only(monkeypatch):
+    database = database_with()
+    call(monkeypatch, database, {"user_id": "22222222-2222-2222-2222-222222222222"})
+
+    assert listings_query(database)[1]["user_id"] == USER_ID
+
+
+def test_no_application_or_resume_ids_are_returned(monkeypatch):
+    leaky = [{**APPLIED_ROW, "application_id": 41, "resume_id": 331, "candidate_id": USER_ID}]
+    _, body = call(monkeypatch, database_with(rows=leaky))
+
+    [listing] = body["listings"]
+    assert set(listing) == {*ROWS[0], "application"}
+    assert set(listing["application"]) == {"applied_at", "status"}

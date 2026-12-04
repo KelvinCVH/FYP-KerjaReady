@@ -802,6 +802,22 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        apply_to_listing_function = self._create_python_function(
+            "ApplyToListingFunction",
+            "apply-to-listing",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(apply_to_listing_function)
+        self.http_api.add_routes(
+            path="/candidate/listings/{listing_id}/apply",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "ApplyToListingIntegration", apply_to_listing_function
+            ),
+        )
+
         # Lambda: Apply SQL migrations through the Data API
         run_database_migration_function = self._create_python_function(
             "RunDatabaseMigrationFunction",
