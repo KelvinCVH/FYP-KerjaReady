@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router";
 import { Briefcase, Search, X } from "lucide-react";
 import JobCard from "@/components/jobs/JobCard";
@@ -28,17 +28,29 @@ import {
   resultsText,
   sortListings,
 } from "@/lib/jobFilters";
-import { getOpenListings, isListingId } from "@/lib/listingApi";
+import { getOpenListings, isListingId, type Application } from "@/lib/listingApi";
 import { getCandidateProfile, getRoles } from "@/lib/profileApi";
 
 const LOAD_FAILED = "We couldn’t load the jobs. Try again.";
 const KEPT_ON_CLEAR = ["match", "sort"];
 
-function JobColumns({ list, detail }: { list: ReactNode; detail: ReactNode }) {
+type JobColumnsProps = {
+  list: ReactNode;
+  detail: ReactNode;
+  detailRef: RefObject<HTMLDivElement | null>;
+};
+
+function JobColumns({ list, detail, detailRef }: JobColumnsProps) {
   return (
     <div className="grid grid-cols-[20rem_minmax(0,1fr)] items-start gap-5">
       <div className="min-w-0">{list}</div>
-      <div className="sticky top-8 min-w-0">{detail}</div>
+      <div
+        ref={detailRef}
+        tabIndex={-1}
+        className="sticky top-8 min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        {detail}
+      </div>
     </div>
   );
 }
@@ -54,6 +66,7 @@ export default function JobsPage() {
   const roleTrigger = useRef<HTMLButtonElement>(null);
   const sortTrigger = useRef<HTMLButtonElement>(null);
   const focusSortWhenScored = useRef(false);
+  const detailColumn = useRef<HTMLDivElement>(null);
 
   const roleList = roles.status === "ready" ? roles.data : null;
   const targetRoleId = profile.status === "ready" ? (profile.data.target_role?.role_id ?? null) : undefined;
@@ -67,7 +80,13 @@ export default function JobsPage() {
     () => getOpenListings({ roleId: typeof role === "number" ? role : null, location, match: matchOn }),
     [role, location, matchOn],
   );
-  const { state: listings, retry: retryListings, latest } = useKeyedApiData(listingsKey, loadListings);
+  const {
+    state: listings,
+    retry: retryListings,
+    refresh: refreshListings,
+    setData: setListings,
+    latest,
+  } = useKeyedApiData(listingsKey, loadListings);
 
   const pageError =
     roles.status === "error" ? roles : role === undefined && profile.status === "error" ? profile : null;
@@ -129,6 +148,20 @@ export default function JobsPage() {
     setParam("match", MATCH_ON);
   }
 
+  function markApplied(listingId: number, application: Application) {
+    setListings((current) => ({
+      ...current,
+      listings: current.listings.map((listing) =>
+        listing.listing_id === listingId ? { ...listing, application } : listing,
+      ),
+    }));
+  }
+
+  function reloadAfterStale() {
+    detailColumn.current?.focus();
+    refreshListings();
+  }
+
   function renderDetail() {
     if (shownId === null) return null;
     if (!isListingId(shownId)) return <JobUnavailable />;
@@ -138,6 +171,8 @@ export default function JobsPage() {
         listingId={shownId}
         match={matchOn}
         onShowMatchScores={showMatchScores}
+        onApplied={markApplied}
+        onStale={reloadAfterStale}
       />
     );
   }
@@ -155,7 +190,9 @@ export default function JobsPage() {
       );
     }
 
-    if (!results) return <JobColumns list={<JobListSkeleton />} detail={<JobDetailSkeleton />} />;
+    if (!results) {
+      return <JobColumns list={<JobListSkeleton />} detail={<JobDetailSkeleton />} detailRef={detailColumn} />;
+    }
 
     if (results.length === 0) {
       const empty = filtered ? (
@@ -177,7 +214,7 @@ export default function JobsPage() {
           Recruiters haven’t posted any jobs on <span translate="no">KerjaReady</span> yet. Check back soon.
         </JobsMessagePanel>
       );
-      return urlId === null ? empty : <JobColumns list={empty} detail={renderDetail()} />;
+      return urlId === null ? empty : <JobColumns list={empty} detail={renderDetail()} detailRef={detailColumn} />;
     }
 
     return (
@@ -200,6 +237,7 @@ export default function JobsPage() {
           </ul>
         }
         detail={renderDetail()}
+        detailRef={detailColumn}
       />
     );
   }

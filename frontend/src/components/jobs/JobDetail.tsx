@@ -4,8 +4,9 @@ import ProfileLoadError from "@/components/profile/ProfileLoadError";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/hooks/useApiData";
 import { formatDate } from "@/lib/formatDate";
-import { getOpenListing } from "@/lib/listingApi";
+import { getOpenListing, type Application } from "@/lib/listingApi";
 import { employmentTypeLabel } from "@/lib/listingOptions";
+import ApplyAction from "./ApplyAction";
 import CompanyTile from "./CompanyTile";
 import JobsMessagePanel from "./JobsMessagePanel";
 import { JobDetailSkeleton } from "./JobsSkeleton";
@@ -19,6 +20,8 @@ type JobDetailProps = {
   listingId: string;
   match: boolean;
   onShowMatchScores: () => void;
+  onApplied: (listingId: number, application: Application) => void;
+  onStale: () => void;
 };
 
 export function JobUnavailable() {
@@ -42,10 +45,10 @@ function ShowMatchScoresPrompt({ onShow }: { onShow: () => void }) {
   );
 }
 
-export default function JobDetail({ listingId, match, onShowMatchScores }: JobDetailProps) {
+export default function JobDetail({ listingId, match, onShowMatchScores, onApplied, onStale }: JobDetailProps) {
   const headingId = useId();
   const load = useCallback(() => getOpenListing(listingId, match), [listingId, match]);
-  const { state, retry } = useApiData(load);
+  const { state, retry, setData } = useApiData(load);
 
   if (state.status === "loading") return <JobDetailSkeleton />;
 
@@ -61,6 +64,17 @@ export default function JobDetail({ listingId, match, onShowMatchScores }: JobDe
   }
 
   const { listing, resume } = state.data;
+
+  function markApplied(application: Application) {
+    setData((data) => ({ ...data, listing: { ...data.listing, application } }));
+    onApplied(listing.listing_id, application);
+  }
+
+  function reloadAfterStale() {
+    retry();
+    onStale();
+  }
+
   const facts = [
     { term: "Role", detail: listing.role_title },
     { term: "Location", detail: listing.location },
@@ -81,16 +95,19 @@ export default function JobDetail({ listingId, match, onShowMatchScores }: JobDe
       tabIndex={0}
       className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain rounded-xl border bg-card p-6 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      <div className="flex items-center gap-4">
-        <CompanyTile company={listing.company_name} size="lg" />
-        <div className="min-w-0">
-          <h2 id={headingId} className="text-xl font-semibold text-balance break-words">
-            {listing.title}
-          </h2>
-          <p translate="no" className="mt-0.5 text-base break-words text-muted-foreground">
-            {listing.company_name}
-          </p>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <CompanyTile company={listing.company_name} size="lg" />
+          <div className="min-w-0">
+            <h2 id={headingId} className="text-xl font-semibold text-balance break-words">
+              {listing.title}
+            </h2>
+            <p translate="no" className="mt-0.5 text-base break-words text-muted-foreground">
+              {listing.company_name}
+            </p>
+          </div>
         </div>
+        <ApplyAction listing={listing} resume={resume} onApplied={markApplied} onStale={reloadAfterStale} />
       </div>
 
       <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5">
