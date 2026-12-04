@@ -1,15 +1,26 @@
 from kerjaready_shared import match_scores
+from kerjaready_shared.applications import own_application
 from kerjaready_shared.api_handler import api_handler
 from kerjaready_shared.data_api import run_query
-from kerjaready_shared.listing_validation import INVALID_MATCH, NO_LONGER_AVAILABLE, long, path_listing_id, read_match
+from kerjaready_shared.listing_validation import (
+    INVALID_MATCH,
+    NO_LONGER_AVAILABLE,
+    long,
+    path_listing_id,
+    read_match,
+    text,
+)
 
 OPEN_LISTING = """
 SELECT jl.listing_id, jl.title, u.company_name, r.title AS role_title, jl.location, jl.employment_type,
        to_char(jl.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS posted_at,
-       jl.description
+       jl.description,
+       a.status AS application_status,
+       to_char(a.applied_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS applied_at
 FROM job_listings jl
 JOIN users u ON u.user_id = jl.recruiter_id
 JOIN roles r ON r.role_id = jl.role_id
+LEFT JOIN applications a ON a.listing_id = jl.listing_id AND a.candidate_id = CAST(:user_id AS uuid)
 WHERE jl.listing_id = :listing_id AND jl.status = 'open'
 """
 
@@ -53,11 +64,12 @@ def handler(event, user):
         return 400, INVALID_MATCH
 
     parameters = [long("listing_id", listing_id)]
-    rows = run_query(OPEN_LISTING, parameters)
+    rows = run_query(OPEN_LISTING, parameters + [text("user_id", user["user_id"])])
     if not rows:
         return 404, NO_LONGER_AVAILABLE
 
     listing = {field: rows[0][field] for field in FIELDS}
+    listing["application"] = own_application(rows[0])
     resume = match_scores.latest_assessed_resume(user["user_id"])
 
     if match and resume is not None:
