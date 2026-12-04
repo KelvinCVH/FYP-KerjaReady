@@ -66,6 +66,24 @@ export type SentApplication = {
   applied_at: string;
 };
 
+export type SubmittedResume = {
+  resume_id: number;
+  file_name: string;
+};
+
+export type CandidateApplication = {
+  listing_id: number;
+  title: string;
+  company_name: string;
+  role_title: string;
+  listing_open: boolean;
+  applied_at: string;
+  status: ApplicationStatus;
+  decided_at: string | null;
+  decision_reason: string | null;
+  resume: SubmittedResume;
+};
+
 export type OpenListing = {
   listing_id: number;
   title: string;
@@ -158,4 +176,9 @@ export async function getOpenListing(listingId: string, match: boolean) {
 
 export async function applyToListing(listingId: number) {
   return apiSend<SentApplication>("POST", `/candidate/listings/${listingId}/apply`);
+}
+
+export async function getApplications() {
+  const { applications } = await apiGet<{ applications: CandidateApplication[] }>("/candidate/applications");
+  return applications;
 }
