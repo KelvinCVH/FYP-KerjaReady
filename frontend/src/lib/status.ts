@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { badgeVariants } from "@/components/ui/badge";
+import type { ApplicationStatus } from "@/lib/listingApi";
 import type { AssessmentStatus } from "@/lib/resumeApi";
 
 export type Status = {
@@ -30,7 +31,13 @@ export const STATUS = {
   closed: { variant: "neutral", icon: CircleSlash, label: "Closed" },
 } satisfies Record<string, Status>;
 
-const inProgress: Status = { variant: "progress", icon: LoaderCircle, label: "In progress" };
+export const APPLICATION_STATUS: Record<ApplicationStatus, Status> = {
+  submitted: STATUS.submitted,
+  accepted: STATUS.accepted,
+  rejected: { ...STATUS.rejected, label: "Not selected" },
+};
+
+const inProgress: Status ={ variant: "progress", icon: LoaderCircle, label: "In progress" };
 
 // Where a resume assessment got to, for the Past Assessments list. "Failed" is about processing, not a rating.
 export const ASSESSMENT_STATUS: Record<AssessmentStatus, Status> = {
