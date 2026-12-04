@@ -15,6 +15,7 @@ LISTING_FUNCTIONS = {
     "GET /candidate/listings": "kerjaready-list-open-listings",
     "GET /candidate/listings/{listing_id}": "kerjaready-get-open-listing",
     "POST /candidate/listings/{listing_id}/apply": "kerjaready-apply-to-listing",
+    "GET /candidate/applications": "kerjaready-list-applications",
 }
 
 

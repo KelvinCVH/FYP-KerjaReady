@@ -818,6 +818,22 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        list_applications_function = self._create_python_function(
+            "ListApplicationsFunction",
+            "list-applications",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(list_applications_function)
+        self.http_api.add_routes(
+            path="/candidate/applications",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "ListApplicationsIntegration", list_applications_function
+            ),
+        )
+
         # Lambda: Apply SQL migrations through the Data API
         run_database_migration_function = self._create_python_function(
             "RunDatabaseMigrationFunction",
