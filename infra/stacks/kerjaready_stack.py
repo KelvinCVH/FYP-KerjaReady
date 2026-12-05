@@ -867,6 +867,22 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        get_application_requirements_function = self._create_python_function(
+            "GetApplicationRequirementsFunction",
+            "get-application-requirements",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(get_application_requirements_function)
+        self.http_api.add_routes(
+            path="/recruiter/applications/{application_id}/requirements",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "GetApplicationRequirementsIntegration", get_application_requirements_function
+            ),
+        )
+
         decide_application_function = self._create_python_function(
             "DecideApplicationFunction",
             "decide-application",
