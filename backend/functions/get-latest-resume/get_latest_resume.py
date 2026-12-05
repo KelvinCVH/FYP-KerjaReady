@@ -11,43 +11,16 @@ still uploading or another candidate's. Otherwise the resume comes back with:
 """
 
 import json
-import os
 
-import boto3
-from botocore.config import Config
 from kerjaready_shared.api_handler import api_handler
 from kerjaready_shared.data_api import run_query
+from kerjaready_shared.resume_links import view_url
 from kerjaready_shared.resume_status import DONE, REPORTED_STATUS_SQL, UPLOADING
 
 VIEW_SECONDS = 3600
 NOT_FOUND = {"message": "We couldn’t find that resume."}
 # Timestamps as ISO 8601 in UTC ("2026-11-16T06:02:27Z"), so browsers parse them the same way
 ISO_UTC = """to_char({} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')"""
-
-_s3 = None
-
-
-def _client():
-    """Regional endpoint, so the link points at the bucket's own region."""
-    global _s3
-    if _s3 is None:
-        region = os.environ["AWS_REGION"]
-        _s3 = boto3.client(
-            "s3",
-            region_name=region,
-            endpoint_url=f"https://s3.{region}.amazonaws.com",
-            config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
-        )
-    return _s3
-
-
-def view_url(s3_key):
-    return _client().generate_presigned_url(
-        "get_object",
-        Params={"Bucket": os.environ["RESUME_BUCKET_NAME"], "Key": s3_key},
-        ExpiresIn=VIEW_SECONDS,
-    )
-
 
 def read_resume_id(event):
     """The resume id from the path: None on /latest, False when it is not a whole number."""
@@ -104,7 +77,7 @@ def handler(event, user):
             "status": row["status"],
             "failure_reason": row.get("failure_reason"),
             "uploaded_at": row["uploaded_at"],
-            "view_url": view_url(row["s3_key"]),
+            "view_url": view_url(row["s3_key"], VIEW_SECONDS),
             "ratings": ratings,
         }
     }
