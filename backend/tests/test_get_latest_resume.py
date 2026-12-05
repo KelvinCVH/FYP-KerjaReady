@@ -17,7 +17,14 @@ DONE_ROW = {
 
 @pytest.fixture(autouse=True)
 def no_s3(monkeypatch):
-    monkeypatch.setattr(get_latest_resume, "view_url", lambda s3_key: f"https://example.test/{s3_key}")
+    calls = []
+
+    def view_url(s3_key, expires_in):
+        calls.append((s3_key, expires_in))
+        return f"https://example.test/{s3_key}"
+
+    monkeypatch.setattr(get_latest_resume, "view_url", view_url)
+    return calls
 
 
 def call(monkeypatch, database, event):
@@ -61,6 +68,11 @@ def test_by_id_returns_the_candidates_own_resume(monkeypatch):
     assert "r.candidate_id = CAST(:user_id AS uuid)" in sql
     assert "AND r.resume_id = :resume_id" in sql
     assert params == {"user_id": USER_ID, "resume_id": 7}
+
+
+def test_the_view_link_still_lasts_an_hour(monkeypatch, no_s3):
+    call(monkeypatch, FakeDatabase(lambda sql, params: [DONE_ROW]), latest_event())
+    assert no_s3 == [("resumes/u/7.pdf", 3600)]
 
 
 def test_by_id_for_another_candidates_resume_gives_404(monkeypatch):

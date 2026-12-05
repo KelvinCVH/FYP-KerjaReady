@@ -27,8 +27,8 @@ import CandidateProfilePage from "./pages/candidate/CandidateProfilePage";
 import RecruiterDashboardPage from "./pages/recruiter/RecruiterDashboardPage";
 import ListingsPage from "./pages/recruiter/ListingsPage";
 import CreateListingPage from "./pages/recruiter/CreateListingPage";
-import ListingApplicantsPage from "./pages/recruiter/ListingApplicantsPage";
 import EditListingPage from "./pages/recruiter/EditListingPage";
+import RecruiterApplicationsPage from "./pages/recruiter/RecruiterApplicationsPage";
 import RecruiterProfilePage from "./pages/recruiter/RecruiterProfilePage";
 
 const candidateNavItems: NavItem[] = [
@@ -44,6 +44,7 @@ const candidateNavItems: NavItem[] = [
 const recruiterNavItems: NavItem[] = [
   { label: "Dashboard", to: "/recruiter/dashboard" },
   { label: "Listings", to: "/recruiter/listings" },
+  { label: "Applications", to: "/recruiter/applications" },
   { label: "Profile", to: "/recruiter/profile" },
 ];
 
@@ -99,8 +100,8 @@ export const router = createBrowserRouter([
       { path: "dashboard", element: <RecruiterDashboardPage /> },
       { path: "listings", element: <ListingsPage /> },
       { path: "listings/new", element: <CreateListingPage /> },
-      { path: "listings/:listingId", element: <ListingApplicantsPage /> },
       { path: "listings/:listingId/edit", element: <EditListingPage /> },
+      { path: "applications", element: <RecruiterApplicationsPage /> },
       { path: "profile", element: <RecruiterProfilePage /> },
     ],
   },

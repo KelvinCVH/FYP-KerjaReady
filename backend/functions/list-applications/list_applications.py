@@ -1,4 +1,5 @@
 from kerjaready_shared.api_handler import api_handler
+from kerjaready_shared.applications import SUBMITTED
 from kerjaready_shared.data_api import run_query
 from kerjaready_shared.listing_validation import text
 
@@ -18,7 +19,6 @@ WHERE a.candidate_id = CAST(:user_id AS uuid)
 ORDER BY a.applied_at DESC, a.application_id DESC
 """
 
-SUBMITTED = "submitted"
 OPEN = "open"
 
 

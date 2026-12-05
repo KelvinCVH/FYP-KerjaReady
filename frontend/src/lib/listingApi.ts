@@ -84,6 +84,42 @@ export type CandidateApplication = {
   resume: SubmittedResume;
 };
 
+export type Applicant = {
+  application_id: number;
+  candidate_name: string;
+  candidate_email: string;
+  applied_at: string;
+  status: ApplicationStatus;
+  decided_at: string | null;
+  match: MatchScore;
+  resume_file_name: string;
+};
+
+export type ListingWithApplicants = {
+  listing_id: number;
+  title: string;
+  role_title: string;
+  location: string;
+  employment_type: string;
+  status: ListingStatus;
+  posted_at: string;
+  applicants: Applicant[];
+};
+
+export type ApplicationResume = {
+  url: string;
+  file_name: string;
+};
+
+export type Decision =
+  | { decision: "accepted"; note: string }
+  | { decision: "rejected"; reason_id: number; note: string };
+
+export type DecisionResult = {
+  status: Exclude<ApplicationStatus, "submitted">;
+  decided_at: string;
+};
+
 export type OpenListing = {
   listing_id: number;
   title: string;
@@ -181,4 +217,17 @@ export async function applyToListing(listingId: number) {
 export async function getApplications() {
   const { applications } = await apiGet<{ applications: CandidateApplication[] }>("/candidate/applications");
   return applications;
+}
+
+export async function getRecruiterApplications() {
+  const { listings } = await apiGet<{ listings: ListingWithApplicants[] }>("/recruiter/applications");
+  return listings;
+}
+
+export async function getApplicationResume(applicationId: number) {
+  return apiGet<ApplicationResume>(`/recruiter/applications/${applicationId}/resume`);
+}
+
+export async function decideApplication(applicationId: number, decision: Decision) {
+  return apiSend<DecisionResult>("POST", `/recruiter/applications/${applicationId}/decision`, decision);
 }

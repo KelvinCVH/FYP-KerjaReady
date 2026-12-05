@@ -56,12 +56,17 @@ export default function ListingRow({ listing, triggerRef, onClose }: ListingRowP
             </CollapsibleTrigger>
           </h3>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pl-8 xl:flex-nowrap xl:gap-6 xl:pl-0">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pl-8 xl:flex-nowrap xl:gap-5 xl:pl-0">
             <p className="text-sm text-muted-foreground tabular-nums xl:w-36">
               Posted <time dateTime={listing.posted_at}>{formatDate(listing.posted_at)}</time>
             </p>
-            <p className="text-sm font-medium tabular-nums xl:w-28">
-              {formatCount(applicants)} {applicants === 1 ? "applicant" : "applicants"}
+            <p className="text-sm xl:w-36">
+              <Link
+                to={`/recruiter/applications?listing=${listing.listing_id}`}
+                className="relative rounded-md font-medium text-primary tabular-nums underline-offset-4 outline-none before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:text-primary-hover hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              >
+                View Applicants ({formatCount(applicants)})<span className="sr-only"> for {listing.title}</span>
+              </Link>
             </p>
             <div className="xl:w-24">
               <StatusBadge {...(open ? STATUS.open : STATUS.closed)} />
