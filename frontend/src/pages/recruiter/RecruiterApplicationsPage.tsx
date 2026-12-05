@@ -2,16 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Briefcase, Plus } from "lucide-react";
 import { toast } from "sonner";
-import type { ViewerMode } from "@/components/applicants/ApplicantCard";
+import ApplicantSortSelect from "@/components/applicants/ApplicantSortSelect";
 import ApplicantsSkeleton from "@/components/applicants/ApplicantsSkeleton";
-import ApplicantViewer from "@/components/applicants/ApplicantViewer";
+import ApplicantViewer, { type ViewerMode } from "@/components/applicants/ApplicantViewer";
 import ListingApplicants from "@/components/applicants/ListingApplicants";
 import ProfileLoadError from "@/components/profile/ProfileLoadError";
 import { sectionIconTile } from "@/components/profile/styles";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/hooks/useApiData";
+import { useApplicantRequirements } from "@/hooks/useApplicantRequirements";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useResumeLinks } from "@/hooks/useResumeLinks";
+import { DATE_APPLIED, sortApplicants, sortLabel, type ApplicantSort } from "@/lib/applicantSort";
 import {
   getRecruiterApplications,
   isListingId,
@@ -55,6 +57,7 @@ export default function RecruiterApplicationsPage() {
 
   const { state, retry, refresh, setData } = useApiData(getRecruiterApplications);
   const [searchParams] = useSearchParams();
+  const [sort, setSort] = useState<ApplicantSort>(DATE_APPLIED);
   const [toggled, setToggled] = useState<ReadonlyMap<number, boolean>>(() => new Map());
   const [viewing, setViewing] = useState<Viewing | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -63,7 +66,8 @@ export default function RecruiterApplicationsPage() {
   const opener = useRef<Opener | null>(null);
   const scrolled = useRef(false);
 
-  const listings = state.status === "ready" ? state.data : [];
+  const loaded = state.status === "ready" ? state.data : [];
+  const listings = loaded.map((listing) => ({ ...listing, applicants: sortApplicants(listing.applicants, sort) }));
   const requested = searchParams.get("listing");
   const requestedId = requested !== null && isListingId(requested) ? Number(requested) : null;
   const targetId = listings.some((listing) => listing.listing_id === requestedId) ? requestedId : null;
@@ -80,7 +84,9 @@ export default function RecruiterApplicationsPage() {
       ? viewedListing.applicants.findIndex((applicant) => applicant.application_id === viewing.applicationId)
       : -1;
   const showViewer = viewedListing !== undefined && viewedIndex >= 0;
-  const resumeLinks = useResumeLinks(viewerOpen && showViewer && viewing ? viewing.applicationId : null);
+  const shownId = viewerOpen && showViewer && viewing ? viewing.applicationId : null;
+  const resumeLinks = useResumeLinks(shownId);
+  const requirements = useApplicantRequirements(shownId);
 
   useEffect(() => {
     if (targetId === null || scrolled.current) return;
@@ -113,15 +119,17 @@ export default function RecruiterApplicationsPage() {
     };
   }
 
-  function openApplicant(listingId: number, applicant: Applicant, mode: ViewerMode, button: HTMLButtonElement) {
+  function openApplicant(listingId: number, applicant: Applicant, button: HTMLButtonElement) {
     opener.current = { element: button, applicationId: applicant.application_id };
     resumeLinks.select(applicant.application_id);
-    setViewing({ listingId, applicationId: applicant.application_id, mode });
+    requirements.select(applicant.application_id);
+    setViewing({ listingId, applicationId: applicant.application_id, mode: "summary" });
     setViewerOpen(true);
   }
 
   function showApplicant(applicationId: number) {
     resumeLinks.select(applicationId);
+    requirements.select(applicationId);
     setViewing((current) => current && { ...current, applicationId, mode: "summary" });
   }
 
@@ -184,11 +192,12 @@ export default function RecruiterApplicationsPage() {
           <ListingApplicants
             key={listing.listing_id}
             listing={listing}
+            sort={sort}
             open={isOpen(listing.listing_id)}
             onOpenChange={(open) => setOpen(listing.listing_id, open)}
             triggerRef={triggerRef(listing.listing_id)}
             viewButtonRef={viewButtonRef}
-            onOpenApplicant={(applicant, mode, button) => openApplicant(listing.listing_id, applicant, mode, button)}
+            onOpenApplicant={(applicant, button) => openApplicant(listing.listing_id, applicant, button)}
           />
         ))}
       </div>
@@ -199,17 +208,19 @@ export default function RecruiterApplicationsPage() {
     <div className="max-w-5xl">
       <h1 className="text-2xl font-semibold text-balance">Applications</h1>
       <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-muted-foreground">
-        Review applicants for each of your listings. Listings are newest first, and applicants are in the order they
-        applied.
+        Review applicants for each of your listings. Listings are newest first.
       </p>
       {listings.length > 0 && (
-        <p className="mt-3 text-sm text-muted-foreground tabular-nums">
-          {plural(listings.length, "listing", "listings")}
-          <CountSeparator />
-          {plural(applicantCount, "applicant", "applicants")}
-          <CountSeparator />
-          {formatCount(toReview)} to review
-        </p>
+        <div className="mt-3 flex min-h-11 items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {plural(listings.length, "listing", "listings")}
+            <CountSeparator />
+            {plural(applicantCount, "applicant", "applicants")}
+            <CountSeparator />
+            {formatCount(toReview)} to review
+          </p>
+          {applicantCount > 0 && <ApplicantSortSelect sort={sort} onSortChange={setSort} />}
+        </div>
       )}
       <p role="status" className="sr-only">
         {state.status === "loading" ? "Loading applications…" : ""}
@@ -222,11 +233,14 @@ export default function RecruiterApplicationsPage() {
           onOpenChange={setViewerOpen}
           listing={viewedListing}
           index={viewedIndex}
+          sortLabel={sortLabel(sort)}
           mode={viewing.mode}
           onModeChange={(mode) => setViewing((current) => current && { ...current, mode })}
           onNavigate={showApplicant}
           link={resumeLinks.link}
           onRetryLink={() => resumeLinks.select(viewing.applicationId)}
+          requirements={requirements.requirements}
+          onRetryRequirements={() => requirements.select(viewing.applicationId)}
           onDecided={markDecided}
           onStale={refresh}
           onCloseAutoFocus={returnFocus}

@@ -1,4 +1,5 @@
 import { apiGet, apiSend } from "./apiClient";
+import type { MatchMethod } from "./skillGapApi";
 
 export type Skill = { skill_id: number; name: string };
 
@@ -109,6 +110,18 @@ export type ListingWithApplicants = {
 export type ApplicationResume = {
   url: string;
   file_name: string;
+};
+
+export type EvidencedRequirement = {
+  name: string;
+  evidence: string;
+  match_method: MatchMethod;
+};
+
+export type ApplicationRequirements = {
+  evidenced: EvidencedRequirement[];
+  not_evidenced: { name: string }[];
+  match: MatchScore;
 };
 
 export type Decision =
@@ -226,6 +239,10 @@ export async function getRecruiterApplications() {
 
 export async function getApplicationResume(applicationId: number) {
   return apiGet<ApplicationResume>(`/recruiter/applications/${applicationId}/resume`);
+}
+
+export async function getApplicationRequirements(applicationId: number) {
+  return apiGet<ApplicationRequirements>(`/recruiter/applications/${applicationId}/requirements`);
 }
 
 export async function decideApplication(applicationId: number, decision: Decision) {

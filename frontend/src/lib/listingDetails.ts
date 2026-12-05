@@ -1,3 +1,4 @@
+import type { MatchScore } from "./listingApi";
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, EMPLOYMENT_TYPES, LOCATIONS, TITLE_MAX } from "./listingOptions";
 
 export type ListingDetails = {
@@ -35,6 +36,10 @@ export function formatCount(count: number) {
 
 export function formatPercent(percent: number) {
   return percentFormat.format(percent / 100);
+}
+
+export function evidencedText({ evidenced_count: evidenced, required_count: required }: MatchScore) {
+  return `${formatCount(evidenced)} of ${formatCount(required)} required ${required === 1 ? "skill" : "skills"} evidenced`;
 }
 
 export function descriptionError(description: string) {
