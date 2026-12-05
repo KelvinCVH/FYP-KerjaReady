@@ -17,9 +17,9 @@ export default function ListingsSkeleton() {
                 <Skeleton className="h-4 w-72 max-w-full" />
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pl-8 xl:flex-nowrap xl:gap-6 xl:pl-0">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pl-8 xl:flex-nowrap xl:gap-5 xl:pl-0">
               <Skeleton className="h-5 w-32 xl:w-36" />
-              <Skeleton className="h-5 w-24 xl:w-28" />
+              <Skeleton className="h-5 w-36" />
               <Skeleton className="h-6 w-16 rounded-lg xl:w-24" />
               <Skeleton className="h-11 w-44 rounded-lg" />
             </div>
