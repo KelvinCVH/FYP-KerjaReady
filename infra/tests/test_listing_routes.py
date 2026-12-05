@@ -1,3 +1,5 @@
+import json
+
 import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Template
@@ -16,7 +18,15 @@ LISTING_FUNCTIONS = {
     "GET /candidate/listings/{listing_id}": "kerjaready-get-open-listing",
     "POST /candidate/listings/{listing_id}/apply": "kerjaready-apply-to-listing",
     "GET /candidate/applications": "kerjaready-list-applications",
+    "GET /recruiter/applications": "kerjaready-list-recruiter-applications",
+    "GET /recruiter/applications/{application_id}/resume": "kerjaready-get-application-resume",
+    "POST /recruiter/applications/{application_id}/decision": "kerjaready-decide-application",
 }
+APPLICATION_FUNCTIONS = (
+    "kerjaready-list-recruiter-applications",
+    "kerjaready-get-application-resume",
+    "kerjaready-decide-application",
+)
 
 
 @pytest.fixture(scope="module")
@@ -57,3 +67,40 @@ def test_each_listing_function_has_the_shared_layer_and_a_29_second_timeout(temp
     layer_refs = [layer["Ref"] for layer in function["Layers"]]
     assert any(ref.startswith("SharedCodeLayer") for ref in layer_refs)
     assert set(function["Environment"]["Variables"]) >= {"CLUSTER_ARN", "SECRET_ARN", "DATABASE_NAME"}
+
+
+def s3_statements(template, function_name):
+    role_id = functions_by_name(template)[function_name]["Role"]["Fn::GetAtt"][0]
+    statements = []
+    for policy in template.find_resources("AWS::IAM::Policy").values():
+        if {"Ref": role_id} not in policy["Properties"]["Roles"]:
+            continue
+        for statement in policy["Properties"]["PolicyDocument"]["Statement"]:
+            actions = statement["Action"] if isinstance(statement["Action"], list) else [statement["Action"]]
+            if any(action.startswith("s3:") for action in actions):
+                statements.append((actions, json.dumps(statement["Resource"])))
+    return statements
+
+
+def test_only_the_resume_link_function_can_read_resumes_and_none_can_write(template):
+    for function_name in APPLICATION_FUNCTIONS:
+        actions = {action for found, _ in s3_statements(template, function_name) for action in found}
+        assert not any(action.startswith(("s3:PutObject", "s3:DeleteObject", "s3:Abort")) for action in actions)
+        if function_name == "kerjaready-get-application-resume":
+            assert "s3:GetObject*" in actions
+        else:
+            assert actions == set()
+
+
+def test_the_resume_link_function_reads_only_the_resumes_folder_of_the_resume_bucket(template):
+    [(actions, resources)] = [
+        found for found in s3_statements(template, "kerjaready-get-application-resume") if "s3:GetObject*" in found[0]
+    ]
+    assert "ResumeBucket" in resources and "/resumes/*" in resources
+
+
+def test_only_the_resume_link_function_knows_the_resume_bucket(template):
+    functions = functions_by_name(template)
+    for function_name in APPLICATION_FUNCTIONS:
+        variables = functions[function_name]["Environment"]["Variables"]
+        assert ("RESUME_BUCKET_NAME" in variables) is (function_name == "kerjaready-get-application-resume")

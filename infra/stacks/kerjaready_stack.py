@@ -834,6 +834,55 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        list_recruiter_applications_function = self._create_python_function(
+            "ListRecruiterApplicationsFunction",
+            "list-recruiter-applications",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(list_recruiter_applications_function)
+        self.http_api.add_routes(
+            path="/recruiter/applications",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "ListRecruiterApplicationsIntegration", list_recruiter_applications_function
+            ),
+        )
+
+        get_application_resume_function = self._create_python_function(
+            "GetApplicationResumeFunction",
+            "get-application-resume",
+            timeout=Duration.seconds(29),
+            environment={**data_api_environment, "RESUME_BUCKET_NAME": self.resume_bucket.bucket_name},
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(get_application_resume_function)
+        self.resume_bucket.grant_read(get_application_resume_function, "resumes/*")
+        self.http_api.add_routes(
+            path="/recruiter/applications/{application_id}/resume",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "GetApplicationResumeIntegration", get_application_resume_function
+            ),
+        )
+
+        decide_application_function = self._create_python_function(
+            "DecideApplicationFunction",
+            "decide-application",
+            timeout=Duration.seconds(29),
+            environment=data_api_environment,
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(decide_application_function)
+        self.http_api.add_routes(
+            path="/recruiter/applications/{application_id}/decision",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "DecideApplicationIntegration", decide_application_function
+            ),
+        )
+
         # Lambda: Apply SQL migrations through the Data API
         run_database_migration_function = self._create_python_function(
             "RunDatabaseMigrationFunction",
