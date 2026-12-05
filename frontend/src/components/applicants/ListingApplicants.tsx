@@ -1,8 +1,9 @@
 import { useId, type Ref } from "react";
 import { ChevronRight, Users } from "lucide-react";
-import ApplicantCard, { type ViewerMode } from "@/components/applicants/ApplicantCard";
+import ApplicantCard from "@/components/applicants/ApplicantCard";
 import StatusBadge from "@/components/StatusBadge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { orderText, type ApplicantSort } from "@/lib/applicantSort";
 import { formatDate } from "@/lib/formatDate";
 import type { Applicant, ListingWithApplicants } from "@/lib/listingApi";
 import { formatCount } from "@/lib/listingDetails";
@@ -11,11 +12,12 @@ import { STATUS } from "@/lib/status";
 
 type ListingApplicantsProps = {
   listing: ListingWithApplicants;
+  sort: ApplicantSort;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   triggerRef: Ref<HTMLButtonElement>;
   viewButtonRef: (applicationId: number) => Ref<HTMLButtonElement>;
-  onOpenApplicant: (applicant: Applicant, mode: ViewerMode, button: HTMLButtonElement) => void;
+  onOpenApplicant: (applicant: Applicant, button: HTMLButtonElement) => void;
 };
 
 function Separator() {
@@ -29,6 +31,7 @@ function Separator() {
 
 export default function ListingApplicants({
   listing,
+  sort,
   open,
   onOpenChange,
   triggerRef,
@@ -83,16 +86,15 @@ export default function ListingApplicants({
         <CollapsibleContent className="pt-3 pl-7">
           {applicantCount > 0 ? (
             <ul
-              aria-label={`${formatCount(applicantCount)} ${applicantCount === 1 ? "applicant" : "applicants"}, earliest first`}
+              aria-label={`${formatCount(applicantCount)} ${applicantCount === 1 ? "applicant" : "applicants"}, ${orderText(sort)}`}
               className="grid grid-cols-2 gap-3"
             >
-              {listing.applicants.map((applicant, index) => (
+              {listing.applicants.map((applicant) => (
                 <ApplicantCard
                   key={applicant.application_id}
                   applicant={applicant}
-                  position={index + 1}
                   viewButtonRef={viewButtonRef(applicant.application_id)}
-                  onOpen={(mode, button) => onOpenApplicant(applicant, mode, button)}
+                  onOpen={(button) => onOpenApplicant(applicant, button)}
                 />
               ))}
             </ul>

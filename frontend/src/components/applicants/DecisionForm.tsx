@@ -48,7 +48,7 @@ export default function DecisionForm({ kind, email, pending, serverError, onSubm
   const noteRequired = rejecting && reasonId === OTHER_REASON;
 
   useEffect(() => {
-    (rejecting ? firstReason : noteField).current?.focus();
+    (rejecting ? firstReason : noteField).current?.focus({ preventScroll: true });
   }, [rejecting]);
 
   function submit(event: FormEvent<HTMLFormElement>) {

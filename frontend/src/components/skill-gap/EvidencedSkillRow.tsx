@@ -1,14 +1,8 @@
 import { ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import type { EvidencedSkill, MatchMethod } from "@/lib/skillGapApi";
+import { MATCH_NOTES } from "@/lib/matchNotes";
+import type { EvidencedSkill } from "@/lib/skillGapApi";
 import SkillDemand from "./SkillDemand";
-
-// Said under the resume line when the skill isn't named in it word for word
-const MATCH_NOTES: Record<MatchMethod, string | null> = {
-  lexical: null,
-  implied: "Shown through a related tool in this line",
-  semantic: "Close in meaning to this skill",
-};
 
 type EvidencedSkillRowProps = {
   skill: EvidencedSkill;
