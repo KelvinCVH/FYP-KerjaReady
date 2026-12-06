@@ -1,11 +1,13 @@
 """Run the guidance agent for one assessed resume and the candidate's target role, in the background (KR-97).
 
-Two kinds of event:
-- {"run_id": <id>, "output_type": "roadmap"} from POST /candidate/roadmap (KR-98), which has already created the run's
-  row for its resume and role. The agent claims the row by filling in its model and prompt version, so a run is only
-  ever started once.
+Three kinds of event:
+- {"run_id": <id>, "output_type": "roadmap" or "insight"} from POST /candidate/roadmap (KR-98), from applying to a
+  listing or POST /recruiter/applications/{application_id}/insight (KR-110), which have already created the run's
+  row. The agent claims the row by filling in its model and prompt version, so a run is only ever started once.
 - {"resume_id": <id>, "output_type": "roadmap" or "smoke_test"} from scripts/run_guidance_agent.py, which creates the
   row here for the candidate's current target role.
+- {"application_id": <id>, "output_type": "insight"} from scripts/write_missing_insights.py, which creates the
+  application's insight run here, then claims it.
 
 Each run's row holds its model, prompt version, tool calls, corrections and token use, then its output or why it
 failed. Errors are recorded and never
@@ -17,11 +19,13 @@ import json
 import time
 
 import guidance_agent
+import insight_task
 import roadmap_task
 import smoke_test_task
+from kerjaready_shared import insight_runs
 from kerjaready_shared.data_api import run_query
 
-TASKS = {"roadmap": roadmap_task, "smoke_test": smoke_test_task}
+TASKS = {"roadmap": roadmap_task, "smoke_test": smoke_test_task, insight_runs.INSIGHT: insight_task}
 
 RESUME_AND_ROLE = """
 SELECT r.candidate_id, u.target_role_id AS role_id, r.status
@@ -40,7 +44,7 @@ RETURNING run_id
 CLAIM_RUN = """
 UPDATE agent_runs SET model_id = :model_id, prompt_version = :prompt_version
 WHERE run_id = :run_id AND output_type = :output_type AND status = 'running' AND model_id IS NULL
-RETURNING resume_id, role_id
+RETURNING resume_id, role_id, application_id
 """
 FINISH_RUN = """
 UPDATE agent_runs
@@ -69,7 +73,7 @@ def _parameters(**values):
 
 
 def claim_run(run_id, output_type, task):
-    """(run_id, resume_id, role_id) for a run POST created, or an error when it isn't waiting to start."""
+    """(run_id, resume_id, role_id, application_id) for a run the API created, or an error when it isn't waiting."""
     rows = run_query(CLAIM_RUN, _parameters(
         run_id=run_id,
         output_type=output_type,
@@ -78,11 +82,22 @@ def claim_run(run_id, output_type, task):
     ))
     if not rows:
         return {"error": "No run waiting to start with this id"}
-    return run_id, rows[0]["resume_id"], rows[0]["role_id"]
+    return run_id, rows[0]["resume_id"], rows[0]["role_id"], rows[0].get("application_id")
+
+
+def start_insight_run(application_id, output_type, task):
+    if output_type != insight_runs.INSIGHT:
+        return {"error": "Only insight runs start from an application"}
+    created = run_query(insight_runs.CREATE_RUN, _parameters(application_id=application_id))
+    if not created:
+        return {"error": "No application with this id, or its insight is already being written"}
+    return claim_run(created[0]["run_id"], output_type, task)
 
 
 def start_run(resume_id, output_type, task):
-    """(run_id, resume_id, role_id) for a new run on the candidate's current target role, or an error."""
+    """(run_id, resume_id, role_id, None) for a new run on the candidate's current target role, or an error."""
+    if output_type == insight_runs.INSIGHT:
+        return {"error": "Insight runs start from an application"}
     rows = run_query(RESUME_AND_ROLE, _parameters(resume_id=resume_id))
     if not rows or rows[0]["status"] != "done":
         return {"error": "No assessed resume with this id"}
@@ -100,7 +115,7 @@ def start_run(resume_id, output_type, task):
     ))
     if not created:
         return {"error": "A run of this kind is already running for this resume and role"}
-    return created[0]["run_id"], resume_id, role_id
+    return created[0]["run_id"], resume_id, role_id, None
 
 
 def handler(event, context):
@@ -111,17 +126,19 @@ def handler(event, context):
 
     if event.get("run_id") is not None:
         claimed = claim_run(int(event["run_id"]), output_type, task)
+    elif event.get("application_id") is not None:
+        claimed = start_insight_run(int(event["application_id"]), output_type, task)
     else:
         claimed = start_run(int(event["resume_id"]), output_type, task)
     if isinstance(claimed, dict):
         print(json.dumps({"output_type": output_type, "error": claimed["error"]}))
         return claimed
-    run_id, resume_id, role_id = claimed
+    run_id, resume_id, role_id, application_id = claimed
 
     limit = None
     started = time.monotonic()
     try:
-        run = task.prepare(resume_id, role_id)
+        run = task.prepare(resume_id, role_id, application_id)
         limit = guidance_agent.ToolCallLimit(output_tool=run.output_model.__name__)
         agent = guidance_agent.build_agent(task.SYSTEM_PROMPT, task.make_tools(resume_id, role_id), limit)
         output, input_tokens, output_tokens = guidance_agent.run_agent(agent, run.prompt, run.output_model, limit)

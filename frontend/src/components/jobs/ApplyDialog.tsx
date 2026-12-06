@@ -41,6 +41,7 @@ type ApplyDialogProps = {
 const RECRUITER_SEES = [
   { icon: Check, text: "Your name, email address and this resume" },
   { icon: Check, text: "Your match score and which required skills your resume evidences" },
+  { icon: Check, text: "An AI-written summary of the skill evidence in this resume" },
   { icon: Lock, text: "Your criterion ratings and learning roadmap stay private" },
 ];
 

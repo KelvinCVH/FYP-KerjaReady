@@ -1,15 +1,27 @@
+import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { EvidencedRequirement } from "@/lib/listingApi";
 import { MATCH_NOTES } from "@/lib/matchNotes";
 
-export default function EvidenceRow({ skill }: { skill: EvidencedRequirement }) {
+type EvidenceRowProps = {
+  skill: EvidencedRequirement;
+  highlighted?: boolean;
+};
+
+export default function EvidenceRow({ skill, highlighted = false }: EvidenceRowProps) {
   const note = MATCH_NOTES[skill.match_method] ?? null;
 
   return (
-    <Collapsible asChild>
+    <Collapsible asChild defaultOpen={highlighted}>
       <li>
-        <CollapsibleTrigger className="group flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm outline-none transition-colors duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card">
+        <CollapsibleTrigger
+          data-highlighted={highlighted || undefined}
+          className={cn(
+            "group flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm outline-none transition-colors duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+            highlighted && "bg-primary-subtle ring-1 ring-primary hover:bg-primary-subtle",
+          )}
+        >
           <ChevronRight
             aria-hidden="true"
             className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-90"

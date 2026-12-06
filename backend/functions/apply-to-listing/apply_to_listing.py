@@ -1,4 +1,4 @@
-from kerjaready_shared import match_scores
+from kerjaready_shared import insight_runs, match_scores
 from kerjaready_shared.api_handler import api_handler
 from kerjaready_shared.data_api import run_query
 from kerjaready_shared.listing_validation import NO_LONGER_AVAILABLE, long, path_listing_id, text
@@ -35,6 +35,7 @@ def handler(event, user):
     parameters = [long("listing_id", listing_id), text("user_id", user["user_id"])]
     rows = run_query(APPLY, parameters + [long("resume_id", resume["resume_id"])])
     if rows:
+        insight_runs.start_quietly(rows[0]["application_id"])
         return 201, {"application_id": rows[0]["application_id"], "applied_at": rows[0]["applied_at"]}
 
     if run_query(OWN_APPLICATION, parameters):

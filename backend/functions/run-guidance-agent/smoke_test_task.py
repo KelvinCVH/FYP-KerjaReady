@@ -4,8 +4,9 @@ The agent must choose which tools to call to answer, then return one structured 
 its permissions, the tools, the tool call limit and structured output all work before the roadmap prompt exists.
 
 Each task module gives: PROMPT_VERSION, SYSTEM_PROMPT, make_tools(resume_id, role_id) and
-prepare(resume_id, role_id), which returns the run's prompt and output model as a TaskRun. The tools are bound to
-the run's resume and role, so the model can never ask about another candidate's data.
+prepare(resume_id, role_id, application_id=None), which returns the run's prompt and output model as a TaskRun. Only
+insight runs have an application. The tools are bound to the run's resume and role, so the model can never ask about
+another candidate's data.
 """
 
 import guidance_agent
@@ -42,5 +43,5 @@ def make_tools(resume_id, role_id):
     return guidance_tools.make_tools(resume_id, role_id)
 
 
-def prepare(resume_id, role_id):
+def prepare(resume_id, role_id, application_id=None):
     return guidance_agent.TaskRun(PROMPT, OutputModel)

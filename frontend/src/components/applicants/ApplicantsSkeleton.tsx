@@ -21,7 +21,7 @@ function HeaderSkeleton() {
 
 function CardSkeleton() {
   return (
-    <div className="flex h-75 flex-col rounded-xl border bg-card p-5">
+    <div className="flex min-h-75 flex-col rounded-xl border bg-card p-5">
       <div className="flex gap-3">
         <Skeleton className="size-10 shrink-0 rounded-full" />
         <div className="min-w-0 flex-1 space-y-2">
@@ -34,7 +34,19 @@ function CardSkeleton() {
       <Skeleton className="mt-4 h-4 w-full" />
       <Skeleton className="mt-2 h-1.5 w-full" />
       <Skeleton className="mt-2 h-4 w-48 max-w-full" />
-      <Skeleton className="mt-auto h-11 rounded-lg" />
+      <div className="mt-4 space-y-2 border-t pt-4">
+        <div className="flex justify-between gap-3">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-40" />
+        </div>
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-4 w-64 max-w-full" />
+      </div>
+      <div className="mt-auto pt-4">
+        <Skeleton className="h-11 rounded-lg" />
+      </div>
     </div>
   );
 }

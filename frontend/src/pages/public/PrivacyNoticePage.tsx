@@ -110,6 +110,11 @@ export default function PrivacyNoticePage() {
               <li>To generate resume recommendations and a learning roadmap.</li>
               <li>To calculate match scores between your resume and job listings.</li>
               <li>To let you apply to listings and see the outcome.</li>
+              <li>
+                To write a short AI summary of the skill evidence in a resume you submit with an
+                application, for that listing’s recruiter only. The resume lines that evidence the
+                listing’s skills are sent to Amazon Bedrock to write it.
+              </li>
             </ul>
             <p>
               Some features use AI. Your resume text is processed by Amazon Bedrock to generate

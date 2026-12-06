@@ -22,12 +22,14 @@ LISTING_FUNCTIONS = {
     "GET /recruiter/applications/{application_id}/resume": "kerjaready-get-application-resume",
     "GET /recruiter/applications/{application_id}/requirements": "kerjaready-get-application-requirements",
     "POST /recruiter/applications/{application_id}/decision": "kerjaready-decide-application",
+    "POST /recruiter/applications/{application_id}/insight": "kerjaready-start-application-insight",
 }
 APPLICATION_FUNCTIONS = (
     "kerjaready-list-recruiter-applications",
     "kerjaready-get-application-resume",
     "kerjaready-get-application-requirements",
     "kerjaready-decide-application",
+    "kerjaready-start-application-insight",
 )
 
 

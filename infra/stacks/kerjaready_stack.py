@@ -553,7 +553,9 @@ class KerjaReadyStack(Stack):
 
         # Guidance agent (KR-97): Strands on Claude Haiku (GUIDANCE_MODEL) through Bedrock global cross-Region
         # inference.
-        # Runs in the background; its tools send the model no resume text or personal details.
+        # Runs in the background; its tools send the model no resume text or personal details. The applicant insight
+        # (KR-110) has no tools: its prompt holds the resume lines that evidence a listing's skills, with email
+        # addresses, web addresses and phone numbers removed, and never a name, email address or file name.
         # Its Python packages are installed into their own layer when the stack is synthesised (needs Docker).
         guidance_agent_layer = _lambda.LayerVersion(
             self,
@@ -806,10 +808,14 @@ class KerjaReadyStack(Stack):
             "ApplyToListingFunction",
             "apply-to-listing",
             timeout=Duration.seconds(29),
-            environment=data_api_environment,
+            environment={
+                **data_api_environment,
+                "GUIDANCE_FUNCTION_NAME": run_guidance_agent_function.function_name,
+            },
             layers=[shared_layer],
         )
         self.cluster.grant_data_api_access(apply_to_listing_function)
+        run_guidance_agent_function.grant_invoke(apply_to_listing_function)
         self.http_api.add_routes(
             path="/candidate/listings/{listing_id}/apply",
             methods=[apigwv2.HttpMethod.POST],
@@ -896,6 +902,26 @@ class KerjaReadyStack(Stack):
             methods=[apigwv2.HttpMethod.POST],
             integration=apigwv2_integrations.HttpLambdaIntegration(
                 "DecideApplicationIntegration", decide_application_function
+            ),
+        )
+
+        start_application_insight_function = self._create_python_function(
+            "StartApplicationInsightFunction",
+            "start-application-insight",
+            timeout=Duration.seconds(29),
+            environment={
+                **data_api_environment,
+                "GUIDANCE_FUNCTION_NAME": run_guidance_agent_function.function_name,
+            },
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(start_application_insight_function)
+        run_guidance_agent_function.grant_invoke(start_application_insight_function)
+        self.http_api.add_routes(
+            path="/recruiter/applications/{application_id}/insight",
+            methods=[apigwv2.HttpMethod.POST],
+            integration=apigwv2_integrations.HttpLambdaIntegration(
+                "StartApplicationInsightIntegration", start_application_insight_function
             ),
         )
 

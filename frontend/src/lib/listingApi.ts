@@ -85,6 +85,22 @@ export type CandidateApplication = {
   resume: SubmittedResume;
 };
 
+export type InsightSentence = {
+  text: string;
+  evidenced_skills: string[];
+  not_evidenced_skills: string[];
+};
+
+export type ApplicantInsight =
+  | { status: "none" | "running" | "failed" }
+  | {
+      status: "done";
+      sentences: InsightSentence[];
+      model_id: string | null;
+      prompt_version: string | null;
+      written_at: string | null;
+    };
+
 export type Applicant = {
   application_id: number;
   candidate_name: string;
@@ -94,6 +110,8 @@ export type Applicant = {
   decided_at: string | null;
   match: MatchScore;
   resume_file_name: string;
+  insight: ApplicantInsight;
+  skills_matched_at: string | null;
 };
 
 export type ListingWithApplicants = {
@@ -247,4 +265,8 @@ export async function getApplicationRequirements(applicationId: number) {
 
 export async function decideApplication(applicationId: number, decision: Decision) {
   return apiSend<DecisionResult>("POST", `/recruiter/applications/${applicationId}/decision`, decision);
+}
+
+export async function startInsight(applicationId: number) {
+  return apiSend<{ insight: ApplicantInsight }>("POST", `/recruiter/applications/${applicationId}/insight`);
 }

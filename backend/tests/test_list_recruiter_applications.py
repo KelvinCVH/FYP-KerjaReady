@@ -1,8 +1,10 @@
 import json
+import re
 
 import pytest
 
 from conftest import USER_ID, FakeDatabase, load_function
+from kerjaready_shared import insight_runs
 
 list_recruiter_applications = load_function("list-recruiter-applications")
 LISTINGS_SQL = list_recruiter_applications.LISTINGS
@@ -28,7 +30,23 @@ APPLICANT_FIELDS = {
     "decided_at",
     "match",
     "resume_file_name",
+    "insight",
+    "skills_matched_at",
 }
+MATCHED_AT = "2026-11-17T08:12:00Z"
+MODEL_ID = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+SENTENCES = [
+    {
+        "text": "The resume evidences REST APIs and Docker through a campus food ordering API.",
+        "evidenced_skills": ["REST APIs", "Docker"],
+        "not_evidenced_skills": [],
+    },
+    {
+        "text": "The resume does not evidence CI/CD or Cloud Computing.",
+        "evidenced_skills": [],
+        "not_evidenced_skills": ["CI/CD", "Cloud Computing"],
+    },
+]
 
 LISTING_ROWS = [
     {
@@ -82,7 +100,23 @@ def applicant_row(application_id, listing_id, name, email, applied_at, file_name
         "resume_file_name": file_name,
         "required_count": required,
         "evidenced_count": evidenced,
+        "skills_matched_at": MATCHED_AT,
+        "insight_status": None,
+        "insight_model_id": None,
+        "insight_prompt_version": None,
+        "insight_written_at": None,
+        "insight_output": None,
         **extra,
+    }
+
+
+def insight_columns(status, output=None, written_at=None):
+    return {
+        "insight_status": status,
+        "insight_model_id": MODEL_ID,
+        "insight_prompt_version": "insight-v1",
+        "insight_written_at": written_at,
+        "insight_output": output,
     }
 
 
@@ -135,6 +169,8 @@ def applicant(application_id, name, email, applied_at, file_name, percent, evide
         "decided_at": None,
         "match": {"percent": percent, "evidenced_count": evidenced, "required_count": required},
         "resume_file_name": file_name,
+        "insight": {"status": "none"},
+        "skills_matched_at": MATCHED_AT,
         **extra,
     }
 
@@ -317,7 +353,7 @@ def test_closed_listings_and_listings_without_applicants_are_kept(monkeypatch):
 def test_the_match_is_scored_against_the_submitted_resume_not_the_latest():
     assert "LEFT JOIN resume_skills rs ON rs.resume_id = a.resume_id AND rs.skill_id = ls.skill_id" in APPLICANTS_SQL
     assert "WHERE ls.listing_id = a.listing_id" in APPLICANTS_SQL
-    assert ":resume_id" not in APPLICANTS_SQL and "LIMIT" not in APPLICANTS_SQL
+    assert ":resume_id" not in APPLICANTS_SQL and "LIMIT" not in APPLICANTS_SQL.replace(insight_runs.LATEST_INSIGHT, "")
     assert not hasattr(list_recruiter_applications, "latest_assessed_resume")
 
 
@@ -378,7 +414,9 @@ def test_no_reasons_ids_keys_or_ratings_are_read():
     assert "recruiter_id" not in select_list(LISTINGS_SQL, "job_listings")
     for sql in (LISTINGS_SQL, APPLICANTS_SQL):
         assert "decision_reason" not in sql and "s3_key" not in sql
-        assert "resume_ratings" not in sql and "_rating" not in sql
+        assert re.search(r"\w_rating\b", sql) is None
+    assert "resume_ratings" not in LISTINGS_SQL
+    assert applicants.count("rr.") == 1 and "rr.rated_at" in applicants
 
 
 @pytest.mark.parametrize("group", ["candidate", None])
@@ -394,3 +432,81 @@ def test_nothing_is_logged(monkeypatch, capsys):
     call(monkeypatch, Recruiters())
     call(monkeypatch, Recruiters([], []))
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(("columns", "expected"), [
+    ({}, {"status": "none"}),
+    (insight_columns("running"), {"status": "running"}),
+    (insight_columns("failed"), {"status": "failed"}),
+    (insight_columns("done", None), {"status": "failed"}),
+    (insight_columns("done", "not json"), {"status": "failed"}),
+    (insight_columns("done", json.dumps({"sentences": []})), {"status": "failed"}),
+    (insight_columns("done", json.dumps({"sentences": [{"text": 4, "evidenced_skills": [],
+                                                         "not_evidenced_skills": []}]})), {"status": "failed"}),
+], ids=["none", "running", "failed", "done without output", "unreadable", "no sentences", "not text"])
+def test_each_insight_status_is_reported_as_the_page_needs_it(monkeypatch, columns, expected):
+    _, body = call(monkeypatch, one_applicant(**columns))
+
+    [item] = body["listings"][0]["applicants"]
+    assert item["insight"] == expected
+
+
+def test_a_written_insight_comes_back_with_its_sentences_model_prompt_and_date(monkeypatch):
+    output = json.dumps({"sentences": [{**SENTENCES[0], "notes": "Private."}, SENTENCES[1]], "draft": "Private."})
+    _, body = call(monkeypatch, one_applicant(**insight_columns("done", output, "2026-12-05T03:10:00Z")))
+
+    [item] = body["listings"][0]["applicants"]
+    assert item["insight"] == {
+        "status": "done",
+        "sentences": SENTENCES,
+        "model_id": MODEL_ID,
+        "prompt_version": "insight-v1",
+        "written_at": "2026-12-05T03:10:00Z",
+    }
+    assert item["skills_matched_at"] == MATCHED_AT
+    assert "Private." not in json.dumps(body)
+
+
+def test_each_applicant_carries_its_own_insight(monkeypatch):
+    written = insight_columns("done", json.dumps({"sentences": SENTENCES}), "2026-12-05T03:10:00Z")
+    rows = [
+        {**APPLICANT_ROWS[3], **written},
+        {**APPLICANT_ROWS[4], **written},
+        {**APPLICANT_ROWS[5], **insight_columns("failed")},
+        {**APPLICANT_ROWS[6], **insight_columns("running")},
+    ]
+    _, body = call(monkeypatch, Recruiters([(USER_ID, LISTING_ROWS[0])], [(USER_ID, row) for row in rows]))
+
+    assert [item["insight"]["status"] for item in body["listings"][0]["applicants"]] == [
+        "done", "done", "failed", "running"
+    ]
+
+
+def test_skills_matched_at_is_when_the_submitted_resume_was_matched():
+    assert "LEFT JOIN resume_ratings rr ON rr.resume_id = a.resume_id" in APPLICANTS_SQL
+    rated_at = """to_char(rr.rated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS skills_matched_at"""
+    assert rated_at in APPLICANTS_SQL
+
+
+def test_only_the_latest_insight_run_of_each_application_is_read():
+    sql = " ".join(APPLICANTS_SQL.split())
+    stale = "CASE WHEN (status = 'running' AND created_at < NOW() - make_interval(secs => 360))"
+    assert f"LEFT JOIN LATERAL ( SELECT {stale} THEN 'failed' ELSE status END AS status" in sql
+    assert "WHERE agent_runs.application_id = a.application_id AND output_type = 'insight'" in sql
+    assert "ORDER BY created_at DESC, run_id DESC LIMIT 1 ) ins ON true" in sql
+    assert """to_char(finished_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS written_at""" in sql
+
+
+def test_no_run_errors_tool_calls_or_token_use_are_read_or_returned(monkeypatch):
+    extra = {"insight_error": "Private error.", "tool_calls": 3, "input_tokens": 1500, "corrections": 1}
+    _, body = call(monkeypatch, one_applicant(**insight_columns("failed"), **extra))
+
+    [item] = body["listings"][0]["applicants"]
+    assert item["insight"] == {"status": "failed"}
+    assert "Private error." not in json.dumps(body)
+    for column in ("error", "tool_calls", "input_tokens", "output_tokens", "corrections", "candidate_id"):
+        assert column not in insight_columns_sql()
+
+
+def insight_columns_sql():
+    return APPLICANTS_SQL.split("LEFT JOIN LATERAL", 1)[1].split("ins ON true", 1)[0]
