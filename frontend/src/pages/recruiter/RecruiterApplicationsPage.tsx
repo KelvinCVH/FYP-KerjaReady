@@ -10,10 +10,12 @@ import ProfileLoadError from "@/components/profile/ProfileLoadError";
 import { sectionIconTile } from "@/components/profile/styles";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/hooks/useApiData";
+import { useApplicantInsights } from "@/hooks/useApplicantInsights";
 import { useApplicantRequirements } from "@/hooks/useApplicantRequirements";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useResumeLinks } from "@/hooks/useResumeLinks";
 import { DATE_APPLIED, sortApplicants, sortLabel, type ApplicantSort } from "@/lib/applicantSort";
+import type { InsightSkill } from "@/lib/insightText";
 import {
   getRecruiterApplications,
   isListingId,
@@ -24,8 +26,9 @@ import {
 import { formatCount } from "@/lib/listingDetails";
 
 const LOAD_FAILED = "We couldn’t load your applications. Try again.";
+const NO_LISTINGS: ListingWithApplicants[] = [];
 
-type Viewing = { listingId: number; applicationId: number; mode: ViewerMode };
+type Viewing = { listingId: number; applicationId: number; mode: ViewerMode; highlight: InsightSkill | null };
 type Opener = { element: HTMLElement; applicationId: number };
 
 function CountSeparator() {
@@ -66,7 +69,8 @@ export default function RecruiterApplicationsPage() {
   const opener = useRef<Opener | null>(null);
   const scrolled = useRef(false);
 
-  const loaded = state.status === "ready" ? state.data : [];
+  const loaded = state.status === "ready" ? state.data : NO_LISTINGS;
+  const insights = useApplicantInsights(loaded, setData, refresh);
   const listings = loaded.map((listing) => ({ ...listing, applicants: sortApplicants(listing.applicants, sort) }));
   const requested = searchParams.get("listing");
   const requestedId = requested !== null && isListingId(requested) ? Number(requested) : null;
@@ -119,18 +123,18 @@ export default function RecruiterApplicationsPage() {
     };
   }
 
-  function openApplicant(listingId: number, applicant: Applicant, button: HTMLButtonElement) {
+  function openApplicant(listingId: number, applicant: Applicant, button: HTMLButtonElement, skill?: InsightSkill) {
     opener.current = { element: button, applicationId: applicant.application_id };
     resumeLinks.select(applicant.application_id);
     requirements.select(applicant.application_id);
-    setViewing({ listingId, applicationId: applicant.application_id, mode: "summary" });
+    setViewing({ listingId, applicationId: applicant.application_id, mode: "summary", highlight: skill ?? null });
     setViewerOpen(true);
   }
 
   function showApplicant(applicationId: number) {
     resumeLinks.select(applicationId);
     requirements.select(applicationId);
-    setViewing((current) => current && { ...current, applicationId, mode: "summary" });
+    setViewing((current) => current && { ...current, applicationId, mode: "summary", highlight: null });
   }
 
   function markDecided(applicant: Applicant, result: DecisionResult) {
@@ -197,7 +201,8 @@ export default function RecruiterApplicationsPage() {
             onOpenChange={(open) => setOpen(listing.listing_id, open)}
             triggerRef={triggerRef(listing.listing_id)}
             viewButtonRef={viewButtonRef}
-            onOpenApplicant={(applicant, button) => openApplicant(listing.listing_id, applicant, button)}
+            onOpenApplicant={(applicant, button, skill) => openApplicant(listing.listing_id, applicant, button, skill)}
+            insights={insights}
           />
         ))}
       </div>
@@ -223,7 +228,7 @@ export default function RecruiterApplicationsPage() {
         </div>
       )}
       <p role="status" className="sr-only">
-        {state.status === "loading" ? "Loading applications…" : ""}
+        {state.status === "loading" ? "Loading applications…" : insights.announcement}
       </p>
       <div className="mt-6">{renderContent()}</div>
 
@@ -235,6 +240,7 @@ export default function RecruiterApplicationsPage() {
           index={viewedIndex}
           sortLabel={sortLabel(sort)}
           mode={viewing.mode}
+          highlight={viewing.highlight}
           onModeChange={(mode) => setViewing((current) => current && { ...current, mode })}
           onNavigate={showApplicant}
           link={resumeLinks.link}

@@ -15,6 +15,7 @@ import type { ResumeLink } from "@/hooks/useResumeLinks";
 import { scrollBehaviour } from "@/hooks/useSnapCarousel";
 import { ApiError, getApiErrorMessage } from "@/lib/apiClient";
 import { formatDate } from "@/lib/formatDate";
+import type { InsightSkill } from "@/lib/insightText";
 import {
   decideApplication,
   type Applicant,
@@ -35,6 +36,7 @@ type ApplicantViewerProps = {
   index: number;
   sortLabel: string;
   mode: ViewerMode;
+  highlight: InsightSkill | null;
   onModeChange: (mode: ViewerMode) => void;
   onNavigate: (applicationId: number) => void;
   link: ResumeLink;
@@ -107,6 +109,7 @@ export default function ApplicantViewer({
   index,
   sortLabel,
   mode,
+  highlight,
   onModeChange,
   onNavigate,
   link,
@@ -306,7 +309,11 @@ export default function ApplicantViewer({
               </div>
 
               <div className="pt-5">
-                <ApplicantRequirements requirements={requirements} onRetry={onRetryRequirements} />
+                <ApplicantRequirements
+                  requirements={requirements}
+                  highlight={highlight}
+                  onRetry={onRetryRequirements}
+                />
               </div>
 
               {shownMode !== "summary" && (

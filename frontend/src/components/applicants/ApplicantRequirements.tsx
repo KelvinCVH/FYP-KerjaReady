@@ -1,16 +1,24 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
+import { cn } from "cn";
 import { CircleAlert, CircleCheck, CircleDashed, RefreshCw } from "lucide-react";
 import EvidenceRow from "@/components/applicants/EvidenceRow";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Requirements } from "@/hooks/useApplicantRequirements";
+import { scrollBehaviour } from "@/hooks/useSnapCarousel";
+import type { InsightSkill } from "@/lib/insightText";
 import type { ApplicationRequirements } from "@/lib/listingApi";
 import { formatCount } from "@/lib/listingDetails";
 
 type ApplicantRequirementsProps = {
   requirements: Requirements;
+  highlight: InsightSkill | null;
   onRetry: () => void;
 };
+
+function isSkill(name: string, highlight: InsightSkill | null) {
+  return highlight !== null && name.toLocaleLowerCase("en-MY") === highlight.name.toLocaleLowerCase("en-MY");
+}
 
 function GroupHeading({ id, evidenced, count }: { id: string; evidenced: boolean; count: number }) {
   const Icon = evidenced ? CircleCheck : CircleDashed;
@@ -29,7 +37,7 @@ function GroupHeading({ id, evidenced, count }: { id: string; evidenced: boolean
   );
 }
 
-function SkillGroups({ data }: { data: ApplicationRequirements }) {
+function SkillGroups({ data, highlight }: { data: ApplicationRequirements; highlight: InsightSkill | null }) {
   const evidencedId = useId();
   const notEvidencedId = useId();
   const { evidenced, not_evidenced: notEvidenced } = data;
@@ -46,7 +54,7 @@ function SkillGroups({ data }: { data: ApplicationRequirements }) {
           <p className="mt-1 text-sm text-muted-foreground">Open a skill to see the resume line that evidences it.</p>
           <ul aria-labelledby={evidencedId} className="mt-2 space-y-0.5">
             {evidenced.map((skill) => (
-              <EvidenceRow key={skill.name} skill={skill} />
+              <EvidenceRow key={skill.name} skill={skill} highlighted={isSkill(skill.name, highlight)} />
             ))}
           </ul>
         </div>
@@ -55,15 +63,23 @@ function SkillGroups({ data }: { data: ApplicationRequirements }) {
         <div>
           <GroupHeading id={notEvidencedId} evidenced={false} count={notEvidenced.length} />
           <ul aria-labelledby={notEvidencedId} className="mt-3 flex flex-wrap gap-2">
-            {notEvidenced.map((skill) => (
-              <li
-                key={skill.name}
-                translate="no"
-                className="max-w-full rounded-lg bg-zinc-100 px-2.5 py-1 text-sm wrap-anywhere text-zinc-700"
-              >
-                {skill.name}
-              </li>
-            ))}
+            {notEvidenced.map((skill) => {
+              const highlighted = isSkill(skill.name, highlight);
+              return (
+                <li
+                  key={skill.name}
+                  translate="no"
+                  tabIndex={highlighted ? -1 : undefined}
+                  data-highlighted={highlighted || undefined}
+                  className={cn(
+                    "max-w-full rounded-lg bg-zinc-100 px-2.5 py-1 text-sm wrap-anywhere text-zinc-700",
+                    highlighted && "bg-primary-subtle text-zinc-900 outline-none ring-2 ring-primary",
+                  )}
+                >
+                  {skill.name}
+                </li>
+              );
+            })}
           </ul>
           <p className="mt-3 text-sm text-muted-foreground">
             These weren’t found in the resume. The candidate may still have them.
@@ -74,11 +90,24 @@ function SkillGroups({ data }: { data: ApplicationRequirements }) {
   );
 }
 
-export default function ApplicantRequirements({ requirements, onRetry }: ApplicantRequirementsProps) {
+export default function ApplicantRequirements({ requirements, highlight, onRetry }: ApplicantRequirementsProps) {
   const headingId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
+  const ready = requirements.status === "ready";
+
+  useEffect(() => {
+    if (!ready || highlight === null) return;
+    const frame = requestAnimationFrame(() => {
+      const target = sectionRef.current?.querySelector<HTMLElement>("[data-highlighted]");
+      if (!target) return;
+      target.scrollIntoView({ block: "center", behavior: scrollBehaviour() });
+      target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready, highlight]);
 
   return (
-    <section aria-labelledby={headingId}>
+    <section ref={sectionRef} aria-labelledby={headingId}>
       <h3 id={headingId} className="text-base font-semibold text-balance">
         Required Skills
       </h3>
@@ -107,7 +136,7 @@ export default function ApplicantRequirements({ requirements, onRetry }: Applica
           </Button>
         </div>
       )}
-      {requirements.status === "ready" && <SkillGroups data={requirements.data} />}
+      {requirements.status === "ready" && <SkillGroups data={requirements.data} highlight={highlight} />}
     </section>
   );
 }

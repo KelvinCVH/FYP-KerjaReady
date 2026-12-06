@@ -3,8 +3,10 @@ import { ChevronRight, Users } from "lucide-react";
 import ApplicantCard from "@/components/applicants/ApplicantCard";
 import StatusBadge from "@/components/StatusBadge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import type { ApplicantInsights } from "@/hooks/useApplicantInsights";
 import { orderText, type ApplicantSort } from "@/lib/applicantSort";
 import { formatDate } from "@/lib/formatDate";
+import type { InsightSkill } from "@/lib/insightText";
 import type { Applicant, ListingWithApplicants } from "@/lib/listingApi";
 import { formatCount } from "@/lib/listingDetails";
 import { employmentTypeLabel } from "@/lib/listingOptions";
@@ -17,7 +19,8 @@ type ListingApplicantsProps = {
   onOpenChange: (open: boolean) => void;
   triggerRef: Ref<HTMLButtonElement>;
   viewButtonRef: (applicationId: number) => Ref<HTMLButtonElement>;
-  onOpenApplicant: (applicant: Applicant, button: HTMLButtonElement) => void;
+  onOpenApplicant: (applicant: Applicant, button: HTMLButtonElement, skill?: InsightSkill) => void;
+  insights: ApplicantInsights;
 };
 
 function Separator() {
@@ -37,6 +40,7 @@ export default function ListingApplicants({
   triggerRef,
   viewButtonRef,
   onOpenApplicant,
+  insights,
 }: ListingApplicantsProps) {
   const headingId = useId();
   const applicantCount = listing.applicants.length;
@@ -93,8 +97,13 @@ export default function ListingApplicants({
                 <ApplicantCard
                   key={applicant.application_id}
                   applicant={applicant}
+                  insight={insights.insightOf(applicant)}
+                  insightPending={insights.isPending(applicant.application_id)}
+                  insightError={insights.errorOf(applicant.application_id)}
                   viewButtonRef={viewButtonRef(applicant.application_id)}
                   onOpen={(button) => onOpenApplicant(applicant, button)}
+                  onStartInsight={() => insights.start(applicant.application_id)}
+                  onSelectSkill={(skill, button) => onOpenApplicant(applicant, button, skill)}
                 />
               ))}
             </ul>
