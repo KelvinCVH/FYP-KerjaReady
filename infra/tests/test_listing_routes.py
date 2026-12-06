@@ -1,10 +1,6 @@
 import json
 
-import aws_cdk as cdk
 import pytest
-from aws_cdk.assertions import Template
-
-from stacks.kerjaready_stack import KerjaReadyStack
 
 LISTING_FUNCTIONS = {
     "GET /skills": "kerjaready-list-skills",
@@ -31,13 +27,6 @@ APPLICATION_FUNCTIONS = (
     "kerjaready-decide-application",
     "kerjaready-start-application-insight",
 )
-
-
-@pytest.fixture(scope="module")
-def template():
-    app = cdk.App(context={"aws:cdk:bundling-stacks": []})
-    stack = KerjaReadyStack(app, "TestStack", env=cdk.Environment(account="123456789012", region="ap-southeast-5"))
-    return Template.from_stack(stack)
 
 
 def functions_by_name(template):

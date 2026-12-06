@@ -10,5 +10,6 @@
 ## Backend and Infrastructure
 - Lambda folders use kebab-case (`backend/functions/upload-resume/`), Python files use snake_case (`upload_resume.py`), and AWS resource names use `kerjaready-<kebab-case>`.
 - Infrastructure is AWS CDK in Python (`infra/`), region ap-southeast-5. Deploy with `cdk deploy --profile kerjaready`.
+- The domain and certificate stacks (`KerjaReadyDomainStack`, `KerjaReadyCertificateStack`) are in us-east-1. The name servers for kerjaready.me are set by hand at Namecheap.
 - Lambdas reach Aurora through the RDS Data API only. No VPC-attached Lambdas.
 - Database changes go in a new numbered, idempotent SQL file in `backend/functions/run-database-migration/migrations/`.
