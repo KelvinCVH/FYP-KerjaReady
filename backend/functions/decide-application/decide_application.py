@@ -1,3 +1,8 @@
+import json
+import os
+
+import boto3
+from botocore.config import Config
 from kerjaready_shared.api_handler import api_handler
 from kerjaready_shared.applications import DECISIONS, NOT_FOUND, SUBMITTED, path_application_id
 from kerjaready_shared.data_api import run_query
@@ -29,6 +34,32 @@ FROM applications a
 JOIN job_listings jl ON jl.listing_id = a.listing_id
 WHERE a.application_id = :application_id AND jl.recruiter_id = CAST(:user_id AS uuid)
 """
+
+_sqs = None
+
+
+def _client():
+    global _sqs
+    if _sqs is None:
+        _sqs = boto3.client(
+            "sqs",
+            config=Config(connect_timeout=2, read_timeout=3, retries={"max_attempts": 2, "mode": "standard"}),
+        )
+    return _sqs
+
+
+def queue_decision_email(application_id):
+    try:
+        _client().send_message(
+            QueueUrl=os.environ["DECISION_EMAIL_QUEUE_URL"],
+            MessageBody=json.dumps({"application_id": application_id}),
+        )
+    except Exception as error:
+        print(json.dumps({
+            "decision_email": "not_queued",
+            "application_id": application_id,
+            "error_type": type(error).__name__,
+        }))
 
 
 def is_reason_id(value):
@@ -80,6 +111,7 @@ def handler(event, user):
     reason_parameter = null("reason") if reason is None else text("reason", reason)
     rows = run_query(DECIDE, parameters + [text("decision", decision), reason_parameter])
     if rows:
+        queue_decision_email(application_id)
         return 200, {"status": rows[0]["status"], "decided_at": rows[0]["decided_at"]}
 
     if run_query(OWN_APPLICATION, parameters):

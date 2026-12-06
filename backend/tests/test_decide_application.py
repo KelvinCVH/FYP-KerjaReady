@@ -24,6 +24,28 @@ PRESETS = [
     "The position has been filled.",
     "This role needs more experience than your resume shows.",
 ]
+QUEUE_URL = "https://sqs.ap-southeast-5.amazonaws.com/123456789012/kerjaready-decision-email"
+CANDIDATE_EMAIL = "nurul.aina@example.com"
+
+
+class FakeSqs:
+    def __init__(self, error=None):
+        self.calls = []
+        self.error = error
+
+    def send_message(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.error:
+            raise self.error
+        return {"MessageId": "5fea7756-0ea4-451a-a703-a558b933e274"}
+
+
+@pytest.fixture(autouse=True)
+def sqs(monkeypatch):
+    client = FakeSqs()
+    monkeypatch.setenv("DECISION_EMAIL_QUEUE_URL", QUEUE_URL)
+    monkeypatch.setattr(decide_application, "_sqs", client)
+    return client
 
 
 class Applications:
@@ -272,3 +294,114 @@ def test_nothing_is_logged(monkeypatch, capsys):
     decide(monkeypatch, {"decision": "accepted"}, application_id="70")
     decide(monkeypatch, {"decision": "rejected", "reason_id": 4})
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    ("body", "application_id"),
+    [
+        ({"decision": "accepted"}, "61"),
+        ({"decision": "rejected", "reason_id": 0, "note": "Keep building."}, "61"),
+        ({"decision": "accepted"}, "63"),
+    ],
+)
+def test_a_saved_decision_queues_one_email_message(monkeypatch, sqs, body, application_id):
+    status, response, applications = decide(monkeypatch, body, application_id=application_id)
+
+    assert status == 200 and response == {"status": body["decision"], "decided_at": DECIDED_AT}
+    [message] = sqs.calls
+    assert set(message) == {"QueueUrl", "MessageBody"}
+    assert message["QueueUrl"] == QUEUE_URL
+    assert json.loads(message["MessageBody"]) == {"application_id": int(application_id)}
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"application_id": "62", "body": {"decision": "accepted"}},
+        {"application_id": "70", "body": {"decision": "accepted"}},
+        {"application_id": "999", "body": {"decision": "accepted"}},
+        {"application_id": "abc", "body": {"decision": "accepted"}},
+        {"application_id": None, "body": {"decision": "accepted"}},
+        {"body": {}},
+        {"body": {"decision": "rejected"}},
+        {"body": {"decision": "rejected", "reason_id": 4}},
+        {"body": {"decision": "accepted", "note": "a" * 501}},
+        {"raw": "not json"},
+        {"group": "candidate", "body": {"decision": "accepted"}},
+        {"group": None, "body": {"decision": "accepted"}},
+    ],
+)
+def test_no_email_is_queued_without_a_saved_decision(monkeypatch, sqs, options):
+    applications = Applications()
+    status, _ = call(monkeypatch, applications, **options)
+
+    assert status in (400, 403, 404, 409)
+    assert sqs.calls == []
+
+
+def test_the_message_is_queued_after_the_decision_is_saved(monkeypatch, sqs):
+    applications = Applications()
+    saved_before_queueing = []
+    sqs.send_message = lambda **kwargs: saved_before_queueing.append(applications.rows[61]["status"])
+
+    call(monkeypatch, applications, body={"decision": "accepted"})
+
+    assert saved_before_queueing == ["accepted"]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [RuntimeError(f"throttled while sending for {CANDIDATE_EMAIL}"), TimeoutError("read timed out")],
+)
+def test_a_decision_still_succeeds_when_its_email_cannot_be_queued(monkeypatch, capsys, error):
+    monkeypatch.setattr(decide_application, "_sqs", FakeSqs(error=error))
+    status, body, applications = decide(monkeypatch, {"decision": "rejected", "reason_id": 4, "note": "Private note."})
+
+    assert status == 200 and body == {"status": "rejected", "decided_at": DECIDED_AT}
+    assert applications.rows[61]["status"] == "rejected" and applications.rows[61]["reason"] == "Private note."
+    out = capsys.readouterr().out
+    assert json.loads(out) == {"decision_email": "not_queued", "application_id": 61, "error_type": type(error).__name__}
+    assert CANDIDATE_EMAIL not in out and "Private note." not in out
+
+
+def test_a_decision_still_succeeds_without_the_queue_url(monkeypatch, sqs, capsys):
+    monkeypatch.delenv("DECISION_EMAIL_QUEUE_URL")
+    status, body, applications = decide(monkeypatch, {"decision": "accepted"})
+
+    assert status == 200 and body == {"status": "accepted", "decided_at": DECIDED_AT}
+    assert applications.rows[61]["status"] == "accepted"
+    assert sqs.calls == []
+    assert json.loads(capsys.readouterr().out) == {
+        "decision_email": "not_queued", "application_id": 61, "error_type": "KeyError"
+    }
+
+
+def test_a_decision_still_succeeds_when_the_queue_client_cannot_be_made(monkeypatch, capsys):
+    def broken(*args, **kwargs):
+        raise RuntimeError("no region")
+
+    monkeypatch.setattr(decide_application, "_sqs", None)
+    monkeypatch.setattr(decide_application.boto3, "client", broken)
+    status, _, _ = decide(monkeypatch, {"decision": "accepted"})
+
+    assert status == 200
+    assert json.loads(capsys.readouterr().out)["decision_email"] == "not_queued"
+
+
+def test_the_queue_client_gives_up_quickly_and_is_made_once(monkeypatch):
+    made = []
+
+    def client(service, **options):
+        made.append((service, options))
+        return FakeSqs()
+
+    monkeypatch.setattr(decide_application, "_sqs", None)
+    monkeypatch.setattr(decide_application.boto3, "client", client)
+
+    first = decide_application._client()
+    assert decide_application._client() is first
+    [(service, options)] = made
+    assert service == "sqs"
+    config = options["config"]
+    assert (config.connect_timeout, config.read_timeout) == (2, 3)
+    assert config.retries == {"max_attempts": 2, "mode": "standard"}

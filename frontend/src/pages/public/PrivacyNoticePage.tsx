@@ -5,7 +5,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 // Replace before release
 const CONTACT_EMAIL = "[CONTACT EMAIL]";
 
-const LAST_UPDATED_ISO = "2026-10-13";
+const LAST_UPDATED_ISO = "2026-12-06";
 const LAST_UPDATED = new Intl.DateTimeFormat("en-MY", { dateStyle: "long" }).format(
   new Date(LAST_UPDATED_ISO),
 );
@@ -110,6 +110,7 @@ export default function PrivacyNoticePage() {
               <li>To generate resume recommendations and a learning roadmap.</li>
               <li>To calculate match scores between your resume and job listings.</li>
               <li>To let you apply to listings and see the outcome.</li>
+              <li>To email you when a recruiter decides on an application you submitted.</li>
               <li>
                 To write a short AI summary of the skill evidence in a resume you submit with an
                 application, for that listing’s recruiter only. The resume lines that evidence the
