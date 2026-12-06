@@ -101,11 +101,13 @@ def test_every_viewer_request_goes_through_the_www_redirect_function(template):
     assert "CacheBehaviors" not in config
 
 
-def test_the_only_records_are_an_a_and_an_aaaa_record_for_each_name(template):
+def test_the_only_a_and_aaaa_records_are_one_of_each_for_both_names(template):
     records = template.find_resources("AWS::Route53::RecordSet").values()
-    assert sorted((record["Properties"]["Name"], record["Properties"]["Type"]) for record in records) == sorted(
-        (f"{name}.", record_type) for name, record_type in RECORDS
-    )
+    assert sorted(
+        (record["Properties"]["Name"], record["Properties"]["Type"])
+        for record in records
+        if record["Properties"]["Type"] in ("A", "AAAA")
+    ) == sorted((f"{name}.", record_type) for name, record_type in RECORDS)
 
 
 @pytest.mark.parametrize(("name", "record_type"), RECORDS)

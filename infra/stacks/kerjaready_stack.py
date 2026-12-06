@@ -25,6 +25,9 @@ from aws_cdk import (
     aws_certificatemanager as acm,
     aws_route53 as route53,
     aws_route53_targets as route53_targets,
+    aws_ses as ses,
+    aws_sqs as sqs,
+    aws_lambda_event_sources as lambda_event_sources,
 )
 
 from constructs import Construct
@@ -36,6 +39,10 @@ GOOGLE_CLIENT_ID = "652526367677-cuaork6oth7a82vdcuat7dqgac9l7cal.apps.googleuse
 GOOGLE_CLIENT_SECRET_NAME = "kerjaready-google-client-secret"
 WEB_APP_URLS = ["http://localhost:5173"]
 SITE_URL = f"https://{DOMAIN_NAME}"
+EMAIL_FROM_ADDRESS = f"noreply@{DOMAIN_NAME}"
+EMAIL_FROM = f"KerjaReady <{EMAIL_FROM_ADDRESS}>"
+EMAIL_CONFIGURATION_SET_NAME = "kerjaready-email"
+DMARC_POLICY = "v=DMARC1; p=none;"
 DATABASE_NAME = "kerjaready"
 # Guidance agent model, called through its global cross-Region inference profile (global.<model>).
 # Claude Haiku 4.5 until AWS enables Claude Haiku 5.5 for this account; then use "anthropic.claude-haiku-5-5"
@@ -929,14 +936,91 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        email_configuration_set = ses.ConfigurationSet(
+            self,
+            "EmailConfigurationSet",
+            configuration_set_name=EMAIL_CONFIGURATION_SET_NAME,
+            suppression_reasons=ses.SuppressionReasons.BOUNCES_AND_COMPLAINTS,
+        )
+        email_identity = ses.EmailIdentity(
+            self,
+            "EmailIdentity",
+            identity=ses.Identity.public_hosted_zone(hosted_zone),
+            configuration_set=email_configuration_set,
+            dkim_identity=ses.DkimIdentity.easy_dkim(ses.EasyDkimSigningKeyLength.RSA_2048_BIT),
+        )
+        route53.TxtRecord(
+            self, "DmarcRecord", zone=hosted_zone, record_name=f"_dmarc.{DOMAIN_NAME}", values=[DMARC_POLICY]
+        )
+
+        decision_email_dead_letter_queue = sqs.Queue(
+            self,
+            "DecisionEmailDeadLetterQueue",
+            queue_name="kerjaready-decision-email-dlq",
+            retention_period=Duration.days(14),
+            encryption=sqs.QueueEncryption.SQS_MANAGED,
+            enforce_ssl=True,
+        )
+        decision_email_queue = sqs.Queue(
+            self,
+            "DecisionEmailQueue",
+            queue_name="kerjaready-decision-email",
+            visibility_timeout=Duration.minutes(6),
+            encryption=sqs.QueueEncryption.SQS_MANAGED,
+            enforce_ssl=True,
+            dead_letter_queue=sqs.DeadLetterQueue(max_receive_count=3, queue=decision_email_dead_letter_queue),
+        )
+
+        send_decision_email_function = self._create_python_function(
+            "SendDecisionEmailFunction",
+            "send-decision-email",
+            timeout=Duration.minutes(1),
+            environment={
+                **data_api_environment,
+                "SITE_URL": SITE_URL,
+                "EMAIL_FROM": EMAIL_FROM,
+                "EMAIL_CONFIGURATION_SET": email_configuration_set.configuration_set_name,
+            },
+            layers=[shared_layer],
+        )
+        self.cluster.grant_data_api_access(send_decision_email_function)
+        send_decision_email_function.add_event_source(
+            lambda_event_sources.SqsEventSource(
+                decision_email_queue, batch_size=10, report_batch_item_failures=True, max_concurrency=2
+            )
+        )
+        send_from_noreply = {"StringEquals": {"ses:FromAddress": EMAIL_FROM_ADDRESS}}
+        send_decision_email_function.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ses:SendEmail"],
+                resources=[
+                    email_identity.email_identity_arn,
+                    self.format_arn(
+                        service="ses", resource="configuration-set", resource_name=EMAIL_CONFIGURATION_SET_NAME
+                    ),
+                ],
+                conditions=send_from_noreply,
+            )
+        )
+        send_decision_email_function.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ses:SendEmail"],
+                resources=[self.format_arn(service="ses", resource="identity", resource_name="*")],
+                conditions=send_from_noreply,
+            )
+        )
+
         decide_application_function = self._create_python_function(
             "DecideApplicationFunction",
             "decide-application",
             timeout=Duration.seconds(29),
-            environment=data_api_environment,
+            environment={**data_api_environment, "DECISION_EMAIL_QUEUE_URL": decision_email_queue.queue_url},
             layers=[shared_layer],
         )
         self.cluster.grant_data_api_access(decide_application_function)
+        decide_application_function.add_to_role_policy(
+            iam.PolicyStatement(actions=["sqs:SendMessage"], resources=[decision_email_queue.queue_arn])
+        )
         self.http_api.add_routes(
             path="/recruiter/applications/{application_id}/decision",
             methods=[apigwv2.HttpMethod.POST],
