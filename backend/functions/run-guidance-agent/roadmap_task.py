@@ -15,7 +15,8 @@ adds the skill name to any search term without it, turns dashes into commas and 
 one name.
 
 Each task module gives: PROMPT_VERSION, SYSTEM_PROMPT, make_tools(resume_id, role_id) and
-prepare(resume_id, role_id), which returns the run's prompt, output model and finish step as a TaskRun.
+prepare(resume_id, role_id, application_id=None), which returns the run's prompt, output model and finish step as a
+TaskRun. Only insight runs have an application.
 """
 
 import re
@@ -286,7 +287,7 @@ def make_tools(resume_id, role_id):
     return guidance_tools.make_tools(resume_id, role_id)
 
 
-def prepare(resume_id, role_id):
+def prepare(resume_id, role_id, application_id=None):
     gap = guidance_tools.skill_gap(resume_id, role_id)
     if "error" in gap:
         raise ValueError(gap["error"])

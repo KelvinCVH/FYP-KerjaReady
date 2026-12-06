@@ -4,6 +4,11 @@ The model comes from GUIDANCE_MODEL_ID, set by the stack (GUIDANCE_MODEL in kerj
 4.5 until AWS enables Claude Haiku 5.5 for this account. Claude is not served in-Region in ap-southeast-5, so calls go through the global cross-Region inference profile,
 which can process a request in any commercial AWS Region. The agent's tools must therefore return no resume text,
 file names or personal details: only skill names, match types, ratings, posting counts and job posting lines.
+
+The one exception is the applicant insight (KR-110), which has no tools: its prompt holds the listing title, the
+listing's required skills and, for each evidenced skill, the resume line that evidences it, with email addresses, web
+addresses and phone numbers removed. Candidates are told this in the Apply dialog and the Privacy Notice. It never
+holds a name, email address, file name or rating.
 """
 
 import json
