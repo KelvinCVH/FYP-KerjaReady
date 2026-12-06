@@ -1,3 +1,4 @@
+from kerjaready_shared import insight_runs
 from kerjaready_shared.api_handler import api_handler
 from kerjaready_shared.applications import SUBMITTED
 from kerjaready_shared.data_api import run_query
@@ -13,13 +14,15 @@ WHERE jl.recruiter_id = CAST(:user_id AS uuid)
 ORDER BY jl.created_at DESC, jl.listing_id DESC
 """
 
-APPLICANTS = """
+APPLICANTS = f"""
 SELECT a.application_id, a.listing_id, u.full_name AS candidate_name, u.email AS candidate_email,
        to_char(a.applied_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS applied_at,
        a.status,
        to_char(a.decided_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS decided_at,
        res.file_name AS resume_file_name,
-       sk.required_count, sk.evidenced_count
+       sk.required_count, sk.evidenced_count,
+       to_char(rr.rated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS skills_matched_at,
+       {insight_runs.INSIGHT_COLUMNS}
 FROM applications a
 JOIN job_listings jl ON jl.listing_id = a.listing_id
 JOIN users u ON u.user_id = a.candidate_id
@@ -30,6 +33,8 @@ CROSS JOIN LATERAL (
     LEFT JOIN resume_skills rs ON rs.resume_id = a.resume_id AND rs.skill_id = ls.skill_id
     WHERE ls.listing_id = a.listing_id
 ) sk
+LEFT JOIN resume_ratings rr ON rr.resume_id = a.resume_id
+{insight_runs.LATEST_INSIGHT}
 WHERE jl.recruiter_id = CAST(:user_id AS uuid)
 ORDER BY a.applied_at ASC, a.application_id ASC
 """
@@ -48,6 +53,8 @@ def applicant(row):
         "decided_at": row.get("decided_at") if decided else None,
         "match": match_score(row["evidenced_count"], row["required_count"]),
         "resume_file_name": row["resume_file_name"],
+        "insight": insight_runs.insight(row),
+        "skills_matched_at": row.get("skills_matched_at"),
     }
 
 
