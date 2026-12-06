@@ -22,14 +22,20 @@ from aws_cdk import (
     aws_s3_deployment as s3deploy,
     aws_ecr_assets as ecr_assets,
     aws_s3_notifications as s3n,
+    aws_certificatemanager as acm,
+    aws_route53 as route53,
+    aws_route53_targets as route53_targets,
 )
 
 from constructs import Construct
+
+from stacks.kerjaready_domain_stack import DOMAIN_NAME, WWW_DOMAIN_NAME
 
 PG_VERSION = "16.14"
 GOOGLE_CLIENT_ID = "652526367677-cuaork6oth7a82vdcuat7dqgac9l7cal.apps.googleusercontent.com"
 GOOGLE_CLIENT_SECRET_NAME = "kerjaready-google-client-secret"
 WEB_APP_URLS = ["http://localhost:5173"]
+SITE_URL = f"https://{DOMAIN_NAME}"
 DATABASE_NAME = "kerjaready"
 # Guidance agent model, called through its global cross-Region inference profile (global.<model>).
 # Claude Haiku 4.5 until AWS enables Claude Haiku 5.5 for this account; then use "anthropic.claude-haiku-5-5"
@@ -37,9 +43,18 @@ GUIDANCE_MODEL = "anthropic.claude-haiku-4-5-20251001-v1:0"
 FUNCTIONS_DIR = Path(__file__).resolve().parents[2] / "backend" / "functions"
 LAYERS_DIR = Path(__file__).resolve().parents[2] / "backend" / "layers"
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+CLOUDFRONT_FUNCTIONS_DIR = Path(__file__).resolve().parents[1] / "cloudfront-functions"
 
 class KerjaReadyStack(Stack):
-    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        *,
+        hosted_zone: route53.IHostedZone,
+        certificate: acm.ICertificate,
+        **kwargs,
+    ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
         # Network: isolated subnets for Aurora only, no NAT gateway
@@ -90,17 +105,35 @@ class KerjaReadyStack(Stack):
             enforce_ssl=True,
         )
 
+        redirect_www_function = cloudfront.Function(
+            self,
+            "RedirectWwwFunction",
+            function_name="kerjaready-redirect-www",
+            comment=f"Redirects {WWW_DOMAIN_NAME} to {SITE_URL}",
+            runtime=cloudfront.FunctionRuntime.JS_2_0,
+            code=cloudfront.FunctionCode.from_file(file_path=str(CLOUDFRONT_FUNCTIONS_DIR / "redirect-www.js")),
+        )
+
         self.frontend_distribution = cloudfront.Distribution(
             self,
             "FrontendDistribution",
             comment="kerjaready-frontend",
             default_root_object="index.html",
             price_class=cloudfront.PriceClass.PRICE_CLASS_200,
+            domain_names=[DOMAIN_NAME, WWW_DOMAIN_NAME],
+            certificate=certificate,
+            minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
             default_behavior=cloudfront.BehaviorOptions(
                 origin=origins.S3BucketOrigin.with_origin_access_control(self.frontend_bucket),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
                 cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
                 response_headers_policy=cloudfront.ResponseHeadersPolicy.SECURITY_HEADERS,
+                function_associations=[
+                    cloudfront.FunctionAssociation(
+                        function=redirect_www_function,
+                        event_type=cloudfront.FunctionEventType.VIEWER_REQUEST,
+                    )
+                ],
             ),
             # React router handles every path, unknown files fall back to index.html
             error_responses=[
@@ -114,8 +147,15 @@ class KerjaReadyStack(Stack):
             ],
         )
 
+        site_target = route53.RecordTarget.from_alias(route53_targets.CloudFrontTarget(self.frontend_distribution))
+        for record_id, record_name in (("Site", DOMAIN_NAME), ("Www", WWW_DOMAIN_NAME)):
+            route53.ARecord(self, f"{record_id}ARecord", zone=hosted_zone, record_name=record_name, target=site_target)
+            route53.AaaaRecord(
+                self, f"{record_id}AaaaRecord", zone=hosted_zone, record_name=record_name, target=site_target
+            )
+
         frontend_url = f"https://{self.frontend_distribution.distribution_domain_name}"
-        web_app_urls = [*WEB_APP_URLS, frontend_url]
+        web_app_urls = [*WEB_APP_URLS, SITE_URL, frontend_url]
 
         # Upload the built frontend and clear CloudFront's cache
         if (FRONTEND_DIST / "index.html").exists():
@@ -953,6 +993,7 @@ class KerjaReadyStack(Stack):
         CfnOutput(self, "GoogleRedirectUrl", value=f"{self.user_pool_domain.base_url()}/oauth2/idpresponse",)
         CfnOutput(self, "ApiUrl", value=self.http_api.api_endpoint)
         CfnOutput(self, "FrontendUrl", value=frontend_url)
+        CfnOutput(self, "SiteUrl", value=SITE_URL)
 
     def _create_python_function(
         self,

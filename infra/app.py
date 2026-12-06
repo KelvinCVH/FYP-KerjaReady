@@ -1,11 +1,8 @@
 import aws_cdk as cdk
-from stacks.kerjaready_stack import KerjaReadyStack
-from stacks.kerjaready_ci_stack import KerjaReadyCiStack
+from stacks.kerjaready_stacks import add_kerjaready_stacks
 
 app = cdk.App()
-env = cdk.Environment(account="063103766930", region="ap-southeast-5")
 
-KerjaReadyStack(app, "KerjaReadyStack", env=env)
-KerjaReadyCiStack(app, "KerjaReadyCiStack", env=env)
+add_kerjaready_stacks(app, account="063103766930")
 
 app.synth()
