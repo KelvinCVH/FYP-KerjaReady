@@ -1,5 +1,5 @@
 import { apiGet, apiSend, ApiError } from "./apiClient";
-import type { CriterionKey } from "./rubric";
+import { RUBRIC, type CriterionKey } from "./rubric";
 
 // One language error the checker found: the words from the resume and why they were flagged
 export type LanguageError = { text: string; rule: string; message: string };
@@ -38,6 +38,21 @@ export type ResumeAssessment = {
   // null until the status is "done"
   ratings: ResumeRatings | null;
 };
+
+// Every criterion has a whole-number level from 0 to 3
+function hasValidRatings(ratings: ResumeRatings | null): ratings is ResumeRatings {
+  return (
+    ratings !== null &&
+    RUBRIC.every(({ key }) => Number.isInteger(ratings[key]) && ratings[key] >= 0 && ratings[key] <= 3)
+  );
+}
+
+// A finished assessment whose ratings can be shown
+export function hasResults(
+  resume: ResumeAssessment | null | undefined,
+): resume is ResumeAssessment & { ratings: ResumeRatings } {
+  return resume?.status === "done" && hasValidRatings(resume.ratings);
+}
 
 // One row of the Past Assessments list: no ratings, only where the assessment got to
 export type ResumeSummary = {

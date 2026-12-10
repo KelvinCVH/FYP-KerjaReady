@@ -30,6 +30,12 @@
   --input: #71717a;                /* zinc-500, form control borders (3:1) */
   --ring: #059669;                 /* emerald-600, focus ring (3:1) */
 
+  /* Chart marks (DESIGN.md 5.4) */
+  --chart-done: #059669;           /* evidenced, done or accepted */
+  --chart-pending: #a1a1aa;        /* not evidenced or awaiting a decision */
+  --chart-declined: #52525b;       /* not selected or rejected */
+  --chart-track: #d1fae5;          /* the unfilled part of a meter */
+
   --sidebar: #ffffff;
   --sidebar-foreground: #18181b;
   --sidebar-primary: #047857;
@@ -61,6 +67,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-done: var(--chart-done);
+  --color-chart-pending: var(--chart-pending);
+  --color-chart-declined: var(--chart-declined);
+  --color-chart-track: var(--chart-track);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
