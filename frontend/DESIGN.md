@@ -77,6 +77,21 @@ Every status shows a text label and an icon. Colour is never the only signal.
 - Component boundaries and focus rings are at least 3:1 against their background.
 - Check every new colour pair with a contrast checker before using it.
 
+### 5.4 Charts
+
+Charts are plain HTML and CSS (KR-240). No chart library.
+
+| Token | Value | Use |
+|---|---|---|
+| `--chart-done` | `#059669` | Evidenced, done or accepted |
+| `--chart-pending` | `#a1a1aa` | Not evidenced or awaiting a decision |
+| `--chart-declined` | `#52525b` | Not selected or rejected |
+| `--chart-track` | `#d1fae5` | The unfilled part of a meter |
+
+- Colour is never the only signal: every chart has a legend, counts or labels, and icons where states differ. `--chart-pending` is below 3:1 on white, so it always has a visible label or count.
+- Bars and columns are at most 14px thick, with a 1px baseline, a square end at the baseline and a 4px radius (`rounded-sm`) at the data end. Split bars and meters have no baseline, so both ends are rounded. Stacked parts are 2px apart.
+- Every bar or column has a `title`. Every chart has `role="img"` and an `aria-label` that sums it up. The page it links to is the full table view.
+
 ## 6. Typography
 
 - Fonts: Geist Sans (`font-sans`) for all UI and content. Geist Mono (`font-mono`) for scores. Both are self-hosted through `@fontsource-variable/geist` and `@fontsource-variable/geist-mono`. Never load fonts from Google Fonts.

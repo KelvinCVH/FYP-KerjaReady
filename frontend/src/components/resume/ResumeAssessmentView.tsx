@@ -6,11 +6,10 @@ import { useApiData } from "@/hooks/useApiData";
 import {
   getLatestResume,
   getResume,
+  hasResults,
   type AssessmentState,
   type ResumeAssessment,
-  type ResumeRatings as Ratings,
 } from "@/lib/resumeApi";
-import { RUBRIC } from "@/lib/rubric";
 import AssessmentProgressCard, { type ResultsLoad } from "./AssessmentProgressCard";
 import CurrentResumeBar from "./CurrentResumeBar";
 import EarlierAssessmentNotice from "./EarlierAssessmentNotice";
@@ -26,20 +25,6 @@ const NO_RATINGS_EARLIER = "We couldn’t assess this resume. Upload it again or
 
 // The resume whose progress card is shown
 type Tracked = { resumeId: number; fileName: string; initial: AssessmentState };
-
-// Every criterion has a whole-number level from 0 to 3
-function hasValidRatings(ratings: Ratings | null): ratings is Ratings {
-  return (
-    ratings !== null &&
-    RUBRIC.every(({ key }) => Number.isInteger(ratings[key]) && ratings[key] >= 0 && ratings[key] <= 3)
-  );
-}
-
-function hasResults(
-  resume: ResumeAssessment | null | undefined,
-): resume is ResumeAssessment & { ratings: Ratings } {
-  return resume?.status === "done" && hasValidRatings(resume.ratings);
-}
 
 type ResumeAssessmentViewProps = {
   // null: the latest resume (/candidate/resume). A number: that resume (/candidate/resume/<id>).
