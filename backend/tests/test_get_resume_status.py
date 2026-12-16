@@ -14,7 +14,6 @@ def call(monkeypatch, database, resume_id=7):
 
 
 def test_another_candidates_resume_gives_404(monkeypatch):
-    # The query is filtered by owner, so another candidate's resume returns no row
     database = FakeDatabase(lambda sql, params: [])
     status, body = call(monkeypatch, database)
 
@@ -42,7 +41,7 @@ def test_timed_out_is_worked_out_in_sql_by_the_database_clock(monkeypatch):
     sql, _ = database.queries[0]
     assert f"status_updated_at < NOW() - make_interval(secs => {STALE_AFTER_SECONDS})" in sql
     assert "THEN 'timed_out'" in sql
-    # Every running status can stall, including a file that never reached S3
+    # An upload that never reached S3 can time out too.
     assert "'uploading', 'uploaded', 'reading', 'rating'" in sql
 
 

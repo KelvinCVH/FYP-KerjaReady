@@ -6,7 +6,7 @@ import pytest
 
 from conftest import FUNCTIONS_DIR, USER_ID, FakeDatabase
 
-# The function is several modules: put its folder on the path, as Lambda does
+# Match Lambda's import path for sibling modules.
 sys.path.insert(0, str(FUNCTIONS_DIR / "run-guidance-agent"))
 import guidance_agent  # noqa: E402
 import insight_task  # noqa: E402
@@ -21,7 +21,6 @@ MODEL_ID = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
 
 @pytest.fixture(autouse=True)
 def guidance_model(monkeypatch):
-    """The stack sets the model; the tests set the one it uses today."""
     monkeypatch.setenv("GUIDANCE_MODEL_ID", MODEL_ID)
 OUTPUT = {
     "role_title": "AI/ML Engineer",
@@ -45,7 +44,6 @@ def database_with(resume_row=ASSESSED):
 
 @pytest.fixture
 def agent_calls(monkeypatch):
-    """Replace the model with a stand-in that records how it was called."""
     calls = {}
 
     def build_agent(system_prompt, tools, limit):
@@ -224,7 +222,7 @@ def test_run_agent_fails_with_the_last_rejection_once_corrections_run_out():
         guidance_agent.run_agent(lambda prompt, **kwargs: stopped, "Prompt.", smoke_test_task.OutputModel, limit)
 
 def claimable(rows=({"resume_id": 9, "role_id": 4},)):
-    """A database where POST /candidate/roadmap has created run 55 and it is waiting for its agent."""
+    # Simulate a roadmap run created by the API and waiting for a worker.
     def answer(sql, params):
         if sql.strip().startswith("UPDATE agent_runs SET model_id"):
             return list(rows)

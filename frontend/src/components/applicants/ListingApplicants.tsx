@@ -14,6 +14,8 @@ import { STATUS } from "@/lib/status";
 
 type ListingApplicantsProps = {
   listing: ListingWithApplicants;
+  applicantCount: number;
+  toReview: number;
   sort: ApplicantSort;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -34,6 +36,8 @@ function Separator() {
 
 export default function ListingApplicants({
   listing,
+  applicantCount,
+  toReview,
   sort,
   open,
   onOpenChange,
@@ -43,8 +47,7 @@ export default function ListingApplicants({
   insights,
 }: ListingApplicantsProps) {
   const headingId = useId();
-  const applicantCount = listing.applicants.length;
-  const toReview = listing.applicants.filter((applicant) => applicant.status === "submitted").length;
+  const shownCount = listing.applicants.length;
   const details = [listing.role_title, listing.location, employmentTypeLabel(listing.employment_type)];
 
   return (
@@ -88,9 +91,14 @@ export default function ListingApplicants({
         </div>
 
         <CollapsibleContent className="pt-3 pl-7">
-          {applicantCount > 0 ? (
+          {shownCount < applicantCount && (
+            <p className="mb-2 text-sm text-muted-foreground tabular-nums">
+              Showing {formatCount(shownCount)} of {formatCount(applicantCount)} applicants
+            </p>
+          )}
+          {shownCount > 0 ? (
             <ul
-              aria-label={`${formatCount(applicantCount)} ${applicantCount === 1 ? "applicant" : "applicants"}, ${orderText(sort)}`}
+              aria-label={`${formatCount(shownCount)} ${shownCount === 1 ? "applicant" : "applicants"}, ${orderText(sort)}`}
               className="grid grid-cols-2 gap-3"
             >
               {listing.applicants.map((applicant) => (

@@ -17,7 +17,6 @@ export default function SidebarLayout({ navItems }: SidebarLayoutProps) {
     if (signingOut) return;
     setSigningOut(true);
     try {
-      // Google users leave through Cognito's /logout, which returns to /sign-in
       await signOut();
     } catch {
       // Amplify clears the local session even when revoking the token fails

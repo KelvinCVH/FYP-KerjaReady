@@ -1,15 +1,12 @@
 import { cn } from "cn";
 
 type LevelIndicatorProps = {
-  // 0 to 3
   level: number;
   label: string;
 };
 
 const SEGMENTS = [1, 2, 3];
 
-// Three segments plus the level written out, so colour is never the only signal (DESIGN.md 5.2).
-// The segments repeat the text, so they are hidden from screen readers.
 export default function LevelIndicator({ level, label }: LevelIndicatorProps) {
   return (
     <span className="flex shrink-0 items-center gap-2.5">

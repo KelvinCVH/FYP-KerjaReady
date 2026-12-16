@@ -15,8 +15,6 @@ type RequireRoleProps = {
 
 type Status = { allowed: true } | { allowed: false; redirectTo: string } | null;
 
-// Lets only users with this role into a route tree. Signed-out users (including expired sessions) go to
-// Sign In, users with the other role go to their own dashboard, and users with no role are signed out.
 export default function RequireRole({ role, children }: RequireRoleProps) {
   const [status, setStatus] = useState<Status>(null);
 
@@ -30,7 +28,6 @@ export default function RequireRole({ role, children }: RequireRoleProps) {
       } else if (userRole) {
         next = { allowed: false, redirectTo: DASHBOARD_PATHS[userRole] };
       } else {
-        // Sign In shows the saved no-role error
         if (await hasSession()) await signOutWithoutRole();
         next = { allowed: false, redirectTo: "/sign-in" };
       }

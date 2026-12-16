@@ -1,5 +1,3 @@
-// Carries an error to /sign-in across a full page load, such as Cognito's /logout redirect after a
-// Google sign-in, where router state does not survive
 const STORAGE_KEY = "kerjaready.signInError";
 
 export function saveSignInError(message: string) {

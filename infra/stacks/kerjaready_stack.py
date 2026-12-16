@@ -44,8 +44,7 @@ EMAIL_FROM = f"KerjaReady <{EMAIL_FROM_ADDRESS}>"
 EMAIL_CONFIGURATION_SET_NAME = "kerjaready-email"
 DMARC_POLICY = "v=DMARC1; p=none;"
 DATABASE_NAME = "kerjaready"
-# Guidance agent model, called through its global cross-Region inference profile (global.<model>).
-# Claude Haiku 4.5 until AWS enables Claude Haiku 5.5 for this account; then use "anthropic.claude-haiku-5-5"
+# Use the model's global cross-Region inference profile.
 GUIDANCE_MODEL = "anthropic.claude-haiku-4-5-20251001-v1:0"
 FUNCTIONS_DIR = Path(__file__).resolve().parents[2] / "backend" / "functions"
 LAYERS_DIR = Path(__file__).resolve().parents[2] / "backend" / "layers"
@@ -64,7 +63,7 @@ class KerjaReadyStack(Stack):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        # Network: isolated subnets for Aurora only, no NAT gateway
+        # Keep Aurora in isolated subnets without a NAT gateway.
         vpc = ec2.Vpc(
             self,
             "Vpc",
@@ -79,7 +78,7 @@ class KerjaReadyStack(Stack):
             ],
         )
 
-        # Database: Aurora Serverless v2 PostgreSQL with Data API
+        # Run Aurora Serverless v2 PostgreSQL with the Data API enabled.
         self.cluster = rds.DatabaseCluster(
             self,
             "Database",
@@ -95,7 +94,7 @@ class KerjaReadyStack(Stack):
             storage_encrypted=True,
         )
 
-        # Storage: private resume bucket
+        # Store uploaded resumes in a private S3 bucket.
         self.resume_bucket = s3.Bucket(
             self,
             "ResumeBucket",
@@ -104,6 +103,7 @@ class KerjaReadyStack(Stack):
             enforce_ssl=True,
         )
 
+        # Store the built frontend in a private S3 bucket.
         self.frontend_bucket = s3.Bucket(
             self,
             "FrontendBucket",
@@ -112,6 +112,7 @@ class KerjaReadyStack(Stack):
             enforce_ssl=True,
         )
 
+        # Redirect the www hostname to the primary site at the edge.
         redirect_www_function = cloudfront.Function(
             self,
             "RedirectWwwFunction",
@@ -121,6 +122,7 @@ class KerjaReadyStack(Stack):
             code=cloudfront.FunctionCode.from_file(file_path=str(CLOUDFRONT_FUNCTIONS_DIR / "redirect-www.js")),
         )
 
+        # Serve the private frontend bucket through CloudFront over HTTPS.
         self.frontend_distribution = cloudfront.Distribution(
             self,
             "FrontendDistribution",
@@ -142,7 +144,7 @@ class KerjaReadyStack(Stack):
                     )
                 ],
             ),
-            # React router handles every path, unknown files fall back to index.html
+            # Serve index.html for frontend routes without a matching S3 object.
             error_responses=[
                 cloudfront.ErrorResponse(
                     http_status=status,
@@ -154,6 +156,7 @@ class KerjaReadyStack(Stack):
             ],
         )
 
+        # Point the primary and www DNS records to CloudFront.
         site_target = route53.RecordTarget.from_alias(route53_targets.CloudFrontTarget(self.frontend_distribution))
         for record_id, record_name in (("Site", DOMAIN_NAME), ("Www", WWW_DOMAIN_NAME)):
             route53.ARecord(self, f"{record_id}ARecord", zone=hosted_zone, record_name=record_name, target=site_target)
@@ -164,7 +167,7 @@ class KerjaReadyStack(Stack):
         frontend_url = f"https://{self.frontend_distribution.distribution_domain_name}"
         web_app_urls = [*WEB_APP_URLS, SITE_URL, frontend_url]
 
-        # Upload the built frontend and clear CloudFront's cache
+        # Deploy the built frontend to S3 and invalidate the CloudFront cache.
         if (FRONTEND_DIST / "index.html").exists():
             s3deploy.BucketDeployment(
                 self,
@@ -180,14 +183,14 @@ class KerjaReadyStack(Stack):
                 "frontend/dist not found. Run npm run build in frontend before cdk deploy."
             )
 
-        # Shared settings for every Lambda that uses the Data API
+        # Share database settings with Lambdas that use the Data API.
         data_api_environment = {
             "CLUSTER_ARN": self.cluster.cluster_arn,
             "SECRET_ARN": self.cluster.secret.secret_arn,
             "DATABASE_NAME": DATABASE_NAME,
         }
 
-        # Registration: Lambda function used by Cognito triggers
+        # Create the database record for a newly registered user.
         create_user_record_function = self._create_python_function(
             "CreateUserRecordFunction",
             "create-user-record",
@@ -196,6 +199,7 @@ class KerjaReadyStack(Stack):
         )
         self.cluster.grant_data_api_access(create_user_record_function)
 
+        # Validate new registrations before Cognito creates the account.
         validate_registration_function = self._create_python_function(
             "ValidateRegistrationFunction",
             "validate-registration",
@@ -203,6 +207,7 @@ class KerjaReadyStack(Stack):
             memory_size=512,
         )
 
+        # Complete registration after Cognito confirms the user.
         complete_registration_function = self._create_python_function(
             "CompleteRegistrationFunction",
             "complete-registration",
@@ -214,7 +219,7 @@ class KerjaReadyStack(Stack):
         )
         create_user_record_function.grant_invoke(complete_registration_function)
 
-        # A wildcard pool ARN avoids a circular dependency between the pool and its own trigger
+        # Use wildcard pool ARNs to avoid a dependency cycle with the Cognito triggers.
         complete_registration_function.add_to_role_policy(
             iam.PolicyStatement(
                 actions = ["cognito-idp:AdminAddUserToGroup", "cognito-idp:AdminGetUser"],
@@ -233,7 +238,7 @@ class KerjaReadyStack(Stack):
             )
         )
 
-        # Auth: Cognito User Pool
+        # Configure Cognito sign-up, email verification, and recovery.
         self.user_pool = cognito.UserPool(
             self,
             "KerjaReadyUserPool",
@@ -269,13 +274,13 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # Cognito domain for Google sign-in redirects
+        # Provide the Cognito domain for Google sign-in redirects.
         self.user_pool_domain = self.user_pool.add_domain(
             "KerjaReadyUserPoolDomain",
             cognito_domain = cognito.CognitoDomainOptions(domain_prefix="kerjaready"),
         )
 
-        # Google sign-in
+        # Connect Google sign-in and map profile attributes to Cognito.
         google_provider = cognito.UserPoolIdentityProviderGoogle(
             self,
             "GoogleIdentityProvider",
@@ -290,6 +295,7 @@ class KerjaReadyStack(Stack):
             )
         )
 
+        # Configure the web client's sign-in flows and profile permissions.
         client_read_attributes = (
             cognito.ClientAttributes()
             .with_standard_attributes(email=True, email_verified=True, fullname=True)
@@ -325,6 +331,7 @@ class KerjaReadyStack(Stack):
         )
         self.user_pool_client.node.add_dependency(google_provider)
 
+        # Create the candidate and recruiter groups used by API role checks.
         for group in ("candidate", "recruiter"):
             cognito.CfnUserPoolGroup(
                 self,
@@ -333,7 +340,7 @@ class KerjaReadyStack(Stack):
                 group_name=group,
             )
 
-        # Lambda: health check through the Data API
+        # Give the health-check Lambda access to the Data API.
         check_health_function = self._create_python_function(
             "CheckHealthFunction",
             "check-health",
@@ -342,6 +349,7 @@ class KerjaReadyStack(Stack):
         )
         self.cluster.grant_data_api_access(check_health_function)
 
+        # Package shared API role checks and Data API helpers for Lambda.
         shared_layer = _lambda.LayerVersion(
             self,
             "SharedCodeLayer",
@@ -351,7 +359,7 @@ class KerjaReadyStack(Stack):
             description="Shared API role checks and Data API helper",
         )
 
-        # API: every route requires a Cognito sign-in by default
+        # Require Cognito authentication by default and allow the web app origins.
         user_pool_authorizer = apigwv2_authorizers.HttpUserPoolAuthorizer(
             "CognitoUserPoolAuthorizer",
             self.user_pool,
@@ -376,7 +384,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # Public: health check only
+        # Expose the health check without requiring sign-in.
         self.http_api.add_routes(
             path="/health",
             methods=[apigwv2.HttpMethod.GET],
@@ -386,7 +394,7 @@ class KerjaReadyStack(Stack):
             authorizer=apigwv2.HttpNoneAuthorizer(),
         )
 
-        # Signed In: Each user's own profile, checked by role in the shared layer
+        # Return the signed-in candidate's or recruiter's own profile.
         get_user_profile_function = self._create_python_function(
             "GetUserProfileFunction",
             "get-user-profile",
@@ -407,7 +415,7 @@ class KerjaReadyStack(Stack):
                 integration=profile_integration,
             )
 
-        # Signed-in: KB roles for the role picker
+        # List target roles for the role picker.
         list_roles_function = self._create_python_function(
             "ListRolesFunction",
             "list-roles",
@@ -422,7 +430,7 @@ class KerjaReadyStack(Stack):
             integration=apigwv2_integrations.HttpLambdaIntegration("ListRolesIntegration", list_roles_function),
         )
 
-        # Candidate: save or clear the target role
+        # Save or clear the candidate's target role.
         save_target_role_function = self._create_python_function(
             "SaveTargetRoleFunction",
             "save-target-role",
@@ -437,8 +445,7 @@ class KerjaReadyStack(Stack):
             integration=apigwv2_integrations.HttpLambdaIntegration("SaveTargetRoleIntegration", save_target_role_function),
         )
 
-        # Resume assessment: ONNX rating model and LanguagueTool in one container image
-        # Model files are saved in S3 
+        # Run resume rating and skill matching with ONNX models and LanguageTool.
         assess_resume_function = _lambda.DockerImageFunction(
             self,
             "AssessResumeFunction",
@@ -451,7 +458,7 @@ class KerjaReadyStack(Stack):
             timeout=Duration.seconds(120),
         )
 
-        # Candidate: start a resume upload; the browser sends the PDF straight to S3
+        # Prepare a direct S3 upload for the candidate's resume PDF.
         create_resume_upload_function = self._create_python_function(
             "CreateResumeUploadFunction",
             "create-resume-upload",
@@ -469,14 +476,14 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # The browser posts the PDF to the bucket directly, so allow the app's origins
+        # Allow direct resume uploads from the web app origins.
         self.resume_bucket.add_cors_rule(
             allowed_methods=[s3.HttpMethods.POST],
             allowed_origins=web_app_urls,
             allowed_headers=["*"],
         )
         
-        # Candidate: latest resume with its status, ratings and a 1 hour link to view the PDF
+        # Return the latest resume's status, ratings, and a one-hour PDF link.
         get_latest_resume_function = self._create_python_function(
             "GetLatestResumeFunction",
             "get-latest-resume",
@@ -494,7 +501,7 @@ class KerjaReadyStack(Stack):
             ),
         )
         
-        # Same function: one earlier resume by id, for the Past Assessments panel
+        # Return a past resume assessment by ID.
         self.http_api.add_routes(
             path="/candidate/resumes/{resume_id}",
             methods=[apigwv2.HttpMethod.GET],
@@ -503,7 +510,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # Candidate: all their resume assessments, newest first, for the Past Assessments panel
+        # List the candidate's resume assessments, newest first.
         list_resumes_function = self._create_python_function(
             "ListResumesFunction",
             "list-resumes",
@@ -520,7 +527,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # Candidate: skills in their target role profile, evidenced or not evidenced in one assessed resume
+        # Compare the assessed resume's skills with the candidate's target role.
         get_skill_gap_function = self._create_python_function(
             "GetSkillGapFunction",
             "get-skill-gap",
@@ -537,9 +544,7 @@ class KerjaReadyStack(Stack):
             ),
         )
                 
-        # Resume assessment in the background thatt calls assess-resume to read the PDF and then to rate it.
-        # The timeout stays below STALE_AFTER_SECONDS (120 s, kerjaready_shared/resume_status.py), so a run
-        # reported as timed out has really stopped before Retry starts another one.
+        # Process resumes in the background with a timeout below the stale-assessment threshold.
         process_resume_function = self._create_python_function(
             "ProcessResumeFunction",
             "process-resume",
@@ -547,23 +552,24 @@ class KerjaReadyStack(Stack):
             environment={
                 **data_api_environment,
                 "ASSESS_FUNCTION_NAME": assess_resume_function.function_name,
-                # Retries arrive as {"resume_id"} without the bucket; assess-resume reads the file itself
+                # Resolve the stored PDF when a retry supplies only a resume ID.
                 "RESUME_BUCKET_NAME": self.resume_bucket.bucket_name,
             },
             layers=[shared_layer],
         )
-        # Never replay a run: retries only happen through the Retry button
+        # Leave assessment retries to the candidate's Retry action.
         process_resume_function.configure_async_invoke(retry_attempts=0)
         self.cluster.grant_data_api_access(process_resume_function)
         assess_resume_function.grant_invoke(process_resume_function)
         self.resume_bucket.grant_read(assess_resume_function, "resumes/*")
+        # Start assessment when a resume PDF arrives in S3.
         self.resume_bucket.add_event_notification(
             s3.EventType.OBJECT_CREATED,
             s3n.LambdaDestination(process_resume_function),
             s3.NotificationKeyFilter(prefix="resumes/", suffix=".pdf"),
         )
 
-        # Candidate: the assessment stage of one resume, checked by the Resume page every 3 seconds
+        # Return the current stage of a resume assessment.
         get_resume_status_function = self._create_python_function(
             "GetResumeStatusFunction",
             "get-resume-status",
@@ -580,7 +586,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # Candidate: start a failed or stalled assessment again on the same resume
+        # Restart a failed or stalled resume assessment.
         retry_resume_assessment_function = self._create_python_function(
             "RetryResumeAssessmentFunction",
             "retry-resume-assessment",
@@ -598,12 +604,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # Guidance agent (KR-97): Strands on Claude Haiku (GUIDANCE_MODEL) through Bedrock global cross-Region
-        # inference.
-        # Runs in the background; its tools send the model no resume text or personal details. The applicant insight
-        # (KR-110) has no tools: its prompt holds the resume lines that evidence a listing's skills, with email
-        # addresses, web addresses and phone numbers removed, and never a name, email address or file name.
-        # Its Python packages are installed into their own layer when the stack is synthesised (needs Docker).
+        # Bundle the Strands Agents SDK in a separate Lambda layer.
         guidance_agent_layer = _lambda.LayerVersion(
             self,
             "GuidanceAgentLayer",
@@ -619,6 +620,7 @@ class KerjaReadyStack(Stack):
             compatible_runtimes=[_lambda.Runtime.PYTHON_3_12],
             description="Strands Agents SDK for the guidance agent",
         )
+        # Generate roadmaps and applicant insights in the background with filtered model inputs.
         run_guidance_agent_function = self._create_python_function(
             "RunGuidanceAgentFunction",
             "run-guidance-agent",
@@ -627,11 +629,10 @@ class KerjaReadyStack(Stack):
             environment={**data_api_environment, "GUIDANCE_MODEL_ID": f"global.{GUIDANCE_MODEL}"},
             layers=[shared_layer, guidance_agent_layer],
         )
-        # Never replay a run: each one costs model tokens
+        # Disable automatic retries to avoid duplicate model charges.
         run_guidance_agent_function.configure_async_invoke(retry_attempts=0)
         self.cluster.grant_data_api_access(run_guidance_agent_function)
-        # Global cross-Region inference needs three grants: the inference profile here, the model here, and the
-        # model in whichever Region Bedrock routes to ("unspecified"), each only through this profile
+        # Scope Bedrock permissions to this profile for local and cross-Region inference.
         guidance_profile = f"arn:aws:bedrock:{self.region}:{self.account}:inference-profile/global.{GUIDANCE_MODEL}"
         run_guidance_agent_function.add_to_role_policy(iam.PolicyStatement(
             actions=["bedrock:InvokeModel"],
@@ -655,7 +656,7 @@ class KerjaReadyStack(Stack):
             }},
         ))
 
-        # Candidate: the learning roadmap for their latest assessed resume and target role (KR-98)
+        # Return the roadmap for the latest assessed resume and target role.
         get_roadmap_function = self._create_python_function(
             "GetRoadmapFunction",
             "get-roadmap",
@@ -672,8 +673,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # Candidate: start writing a roadmap. The run's row is created here, then the guidance agent runs in the
-        # background, so the page checks GET /candidate/roadmap until it finishes.
+        # Create a roadmap run and start generation in the background.
         start_roadmap_function = self._create_python_function(
             "StartRoadmapFunction",
             "start-roadmap",
@@ -694,7 +694,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # Candidate: mark a roadmap skill done (PUT), or undo it (DELETE) (KR-99)
+        # Mark a roadmap skill complete or undo its completion.
         set_skill_done_function = self._create_python_function(
             "SetSkillDoneFunction",
             "set-skill-done",
@@ -711,6 +711,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # List the skills available in the listing editor.
         list_skills_function = self._create_python_function(
             "ListSkillsFunction",
             "list-skills",
@@ -725,6 +726,7 @@ class KerjaReadyStack(Stack):
             integration=apigwv2_integrations.HttpLambdaIntegration("ListSkillsIntegration", list_skills_function),
         )
 
+        # Detect known skills in a recruiter's job description.
         detect_listing_skills_function = self._create_python_function(
             "DetectListingSkillsFunction",
             "detect-listing-skills",
@@ -741,6 +743,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Publish a new job listing with its required skills.
         create_listing_function = self._create_python_function(
             "CreateListingFunction",
             "create-listing",
@@ -757,6 +760,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # List the signed-in recruiter's job postings.
         list_listings_function = self._create_python_function(
             "ListListingsFunction",
             "list-listings",
@@ -773,6 +777,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Load one of the recruiter's listings for review or editing.
         get_listing_function = self._create_python_function(
             "GetListingFunction",
             "get-listing",
@@ -787,6 +792,7 @@ class KerjaReadyStack(Stack):
             integration=apigwv2_integrations.HttpLambdaIntegration("GetListingIntegration", get_listing_function),
         )
 
+        # Update a job listing and its required skills.
         update_listing_function = self._create_python_function(
             "UpdateListingFunction",
             "update-listing",
@@ -803,6 +809,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Close a job listing to new applications.
         close_listing_function = self._create_python_function(
             "CloseListingFunction",
             "close-listing",
@@ -819,6 +826,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # List open jobs with resume match scores when available.
         list_open_listings_function = self._create_python_function(
             "ListOpenListingsFunction",
             "list-open-listings",
@@ -835,6 +843,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Show an open job with the candidate's match and application status.
         get_open_listing_function = self._create_python_function(
             "GetOpenListingFunction",
             "get-open-listing",
@@ -851,6 +860,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Submit an application with the latest assessed resume and start an insight run.
         apply_to_listing_function = self._create_python_function(
             "ApplyToListingFunction",
             "apply-to-listing",
@@ -871,6 +881,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # List the candidate's applications and their decisions.
         list_applications_function = self._create_python_function(
             "ListApplicationsFunction",
             "list-applications",
@@ -887,6 +898,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Group incoming applications by the recruiter's job listings.
         list_recruiter_applications_function = self._create_python_function(
             "ListRecruiterApplicationsFunction",
             "list-recruiter-applications",
@@ -903,6 +915,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Give the recruiter a temporary link to the applicant's resume.
         get_application_resume_function = self._create_python_function(
             "GetApplicationResumeFunction",
             "get-application-resume",
@@ -920,6 +933,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Compare the listing's requirements with the applicant's resume evidence.
         get_application_requirements_function = self._create_python_function(
             "GetApplicationRequirementsFunction",
             "get-application-requirements",
@@ -936,12 +950,14 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Suppress email addresses with bounces or complaints through SES.
         email_configuration_set = ses.ConfigurationSet(
             self,
             "EmailConfigurationSet",
             configuration_set_name=EMAIL_CONFIGURATION_SET_NAME,
             suppression_reasons=ses.SuppressionReasons.BOUNCES_AND_COMPLAINTS,
         )
+        # Verify the sending domain and enable DKIM signing.
         email_identity = ses.EmailIdentity(
             self,
             "EmailIdentity",
@@ -949,10 +965,12 @@ class KerjaReadyStack(Stack):
             configuration_set=email_configuration_set,
             dkim_identity=ses.DkimIdentity.easy_dkim(ses.EasyDkimSigningKeyLength.RSA_2048_BIT),
         )
+        # Publish the sending domain's DMARC policy.
         route53.TxtRecord(
             self, "DmarcRecord", zone=hosted_zone, record_name=f"_dmarc.{DOMAIN_NAME}", values=[DMARC_POLICY]
         )
 
+        # Retain failed decision email messages for inspection.
         decision_email_dead_letter_queue = sqs.Queue(
             self,
             "DecisionEmailDeadLetterQueue",
@@ -961,6 +979,7 @@ class KerjaReadyStack(Stack):
             encryption=sqs.QueueEncryption.SQS_MANAGED,
             enforce_ssl=True,
         )
+        # Queue decision emails and move repeatedly failed messages to the dead-letter queue.
         decision_email_queue = sqs.Queue(
             self,
             "DecisionEmailQueue",
@@ -971,6 +990,7 @@ class KerjaReadyStack(Stack):
             dead_letter_queue=sqs.DeadLetterQueue(max_receive_count=3, queue=decision_email_dead_letter_queue),
         )
 
+        # Send queued decision emails through SES and report failures per message.
         send_decision_email_function = self._create_python_function(
             "SendDecisionEmailFunction",
             "send-decision-email",
@@ -989,6 +1009,7 @@ class KerjaReadyStack(Stack):
                 decision_email_queue, batch_size=10, report_batch_item_failures=True, max_concurrency=2
             )
         )
+        # Restrict the sender's SES permissions to the configured no-reply address.
         send_from_noreply = {"StringEquals": {"ses:FromAddress": EMAIL_FROM_ADDRESS}}
         send_decision_email_function.add_to_role_policy(
             iam.PolicyStatement(
@@ -1010,6 +1031,7 @@ class KerjaReadyStack(Stack):
             )
         )
 
+        # Record the recruiter's decision and queue a notification for the applicant.
         decide_application_function = self._create_python_function(
             "DecideApplicationFunction",
             "decide-application",
@@ -1029,6 +1051,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
+        # Start a background applicant insight at the recruiter's request.
         start_application_insight_function = self._create_python_function(
             "StartApplicationInsightFunction",
             "start-application-insight",
@@ -1049,7 +1072,7 @@ class KerjaReadyStack(Stack):
             ),
         )
 
-        # Lambda: Apply SQL migrations through the Data API
+        # Apply SQL migrations through the Data API.
         run_database_migration_function = self._create_python_function(
             "RunDatabaseMigrationFunction",
             "run-database-migration",
@@ -1058,7 +1081,7 @@ class KerjaReadyStack(Stack):
         )
         self.cluster.grant_data_api_access(run_database_migration_function)
 
-        # Trigger: run the migration during deploy, after the cluster exists
+        # Run migrations during deployment after Aurora is provisioned.
         triggers.Trigger(
             self,
             "RunDatabaseMigrationTrigger",
@@ -1067,7 +1090,7 @@ class KerjaReadyStack(Stack):
             execute_after=[self.cluster],
         )
 
-        # Outputs used by later components and the frontend
+        # Export resource identifiers and URLs for the deployed app.
         CfnOutput(self, "ClusterArn", value=self.cluster.cluster_arn)
         CfnOutput(self, "SecretArn", value=self.cluster.secret.secret_arn)
         CfnOutput(self, "ResumeBucketName", value=self.resume_bucket.bucket_name)
@@ -1088,7 +1111,7 @@ class KerjaReadyStack(Stack):
         memory_size: int=256,
         layers: list | None = None,
     ) -> _lambda.Function:
-        """Create a Python 3.12 Lambda from backend/functions/"""
+        # Package a backend handler as a Python 3.12 Lambda.
         module_name= folder_name.replace("-", "_")
         return _lambda.Function(
             self, 

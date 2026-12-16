@@ -19,27 +19,18 @@ import ResumeRatings from "./ResumeRatings";
 import ResumeSkeleton from "./ResumeSkeleton";
 import ResumeUploadCard from "./ResumeUploadCard";
 
-// A "done" resume whose ratings can't be shown
 const NO_RATINGS_LATEST = "We couldn’t assess your last resume. Upload it again or try another PDF.";
 const NO_RATINGS_EARLIER = "We couldn’t assess this resume. Upload it again or try another PDF.";
 
-// The resume whose progress card is shown
 type Tracked = { resumeId: number; fileName: string; initial: AssessmentState };
 
 type ResumeAssessmentViewProps = {
-  // null: the latest resume (/candidate/resume). A number: that resume (/candidate/resume/<id>).
-  // Read once: the page gives each resume its own view (key).
   resumeId: number | null;
-  // The resume is older than the newest one in Past Assessments, so the notice shows above it
   earlier: boolean;
-  // A new upload reached S3 and its progress is now shown
   onTrackingStart: (resumeId: number) => void;
-  // The shown assessment moved on a stage, finished or started again
   onStatusChange: () => void;
 };
 
-// One resume's assessment: its ratings and PDF once done, otherwise the upload card with its progress below.
-// Upload New Resume and the progress card work the same for the latest resume and an earlier one.
 export default function ResumeAssessmentView({
   resumeId,
   earlier,
@@ -50,15 +41,10 @@ export default function ResumeAssessmentView({
     resumeId === null ? getLatestResume : () => getResume(resumeId),
   );
   const { state: page, retry, setData } = useApiData(load);
-  // Upload New Resume swaps the ratings for the upload card until Cancel
   const [replacing, setReplacing] = useState(false);
-  // The resume uploaded in this view. Takes over from the one the view loaded with.
   const [uploaded, setUploaded] = useState<Tracked | null>(null);
-  // The loaded resume after Upload a Different File, so its progress card stays hidden
   const [dismissedId, setDismissedId] = useState<number | null>(null);
-  // Set by the first upload in this view: from then on, the old ratings are no longer the latest
   const [hasUploaded, setHasUploaded] = useState(false);
-  // Bumped to reset the upload card to its empty state
   const [uploadCardKey, setUploadCardKey] = useState(0);
   const [resultsLoad, setResultsLoad] = useState<ResultsLoad>("idle");
   const [announcement, setAnnouncement] = useState("");
@@ -79,7 +65,6 @@ export default function ResumeAssessmentView({
   const tracked = uploaded ?? loadedTracking;
   const notice = earlier && resume && !uploaded ? <EarlierAssessmentNotice uploadedAt={resume.uploaded_at} /> : null;
 
-  // Render the new view first, so the element that takes focus exists
   function startReplacing() {
     flushSync(() => setReplacing(true));
     uploadHeadingRef.current?.focus();
@@ -98,13 +83,11 @@ export default function ResumeAssessmentView({
     onTrackingStart(newId);
   }
 
-  // The assessment finished: load its ratings and swap both cards for them, without a reload
   async function showResults(doneId: number, retrying = false) {
     setResultsLoad(retrying ? "reloading" : "loading");
     try {
       const done = await getResume(doneId);
       if (!hasResults(done)) throw new Error("No ratings to show");
-      // Focus was on a card that is about to go, so it moves to the ratings view's first control
       const hadFocus = cardsRef.current?.contains(document.activeElement) ?? false;
       flushSync(() => {
         setData(() => done);
@@ -155,7 +138,6 @@ export default function ResumeAssessmentView({
     }
 
     const showNoRatingsLine = resume?.status === "done" && !hasResults(resume) && !uploaded;
-    // Cancel returns to the old ratings, so it goes once an upload makes them out of date
     const canCancel = replacing && !hasUploaded;
     return (
       <div ref={cardsRef} className="space-y-6">

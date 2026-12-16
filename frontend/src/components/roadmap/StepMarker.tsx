@@ -2,17 +2,11 @@ import { Check, Circle } from "lucide-react";
 import { cn } from "cn";
 
 type StepMarkerProps = {
-  // Leave out for the skeleton's placeholder marker
   step?: number;
-  // A skill marked done shows a tick on a solid emerald circle instead of its number (KR-99)
   done?: boolean;
-  // The step to do next has an emerald outline and number (KR-240)
   next?: boolean;
 };
 
-// A step number in a circle on the skills timeline (the KR-93 pattern: an icon rather than a drawn circle, because
-// DESIGN.md keeps round shapes for avatars). Decorative: each card says its step number to screen readers, and its Mark
-// as Done button's aria-pressed says whether it is done.
 export default function StepMarker({ step, done = false, next = false }: StepMarkerProps) {
   return (
     <span aria-hidden="true" className="relative grid size-7 place-items-center">

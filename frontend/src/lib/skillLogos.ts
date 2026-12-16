@@ -1,11 +1,4 @@
-// Official logos for skills in the skill vocabulary (knowledge-base-pipeline/skill_vocabulary.csv), as SVG files in
-// public/skill-logos/. SOURCES.md there lists where each file came from and its licence. Skills that are concepts
-// (Machine learning, Agile) have no logo, and nor do skills whose logo is only a wordmark too small to read in a 44px
-// tile (Oracle, VMware, Juniper, Splunk, Qlik, Zabbix): those show their letters instead.
-// A few skills use their maker's logo: iOS (Apple), ASP.NET (.NET), GitLab CI (GitLab), Huawei Cloud (Huawei) and
-// Windows Server (Windows).
 const LOGO_FILES: Record<string, string> = {
-  // Languages
   Python: "python",
   Java: "java",
   JavaScript: "javascript",
@@ -24,7 +17,6 @@ const LOGO_FILES: Record<string, string> = {
   Bash: "bash",
   PowerShell: "powershell",
   Perl: "perl",
-  // Web
   HTML: "html5",
   CSS: "css3",
   Sass: "sass",
@@ -54,14 +46,12 @@ const LOGO_FILES: Record<string, string> = {
   GraphQL: "graphql",
   JSON: "json",
   WordPress: "wordpress",
-  // Mobile
   Android: "android",
   iOS: "apple",
   Flutter: "flutter",
   "React Native": "react-native",
   Xcode: "xcode",
   Firebase: "firebase",
-  // Databases and data
   MySQL: "mysql",
   PostgreSQL: "postgresql",
   "Microsoft SQL Server": "sql-server",
@@ -91,14 +81,12 @@ const LOGO_FILES: Record<string, string> = {
   NumPy: "numpy",
   SAS: "sas",
   "Google Analytics": "google-analytics",
-  // AI
   "Hugging Face": "hugging-face",
   TensorFlow: "tensorflow",
   PyTorch: "pytorch",
   Keras: "keras",
   "scikit-learn": "scikit-learn",
   MLflow: "mlflow",
-  // Cloud and DevOps
   AWS: "aws",
   "Microsoft Azure": "azure",
   "Google Cloud": "google-cloud",
@@ -119,7 +107,6 @@ const LOGO_FILES: Record<string, string> = {
   Linux: "linux",
   "Windows Server": "windows",
   "Azure DevOps": "azure-devops",
-  // Tools
   Git: "git",
   GitHub: "github",
   GitLab: "gitlab",
@@ -132,7 +119,6 @@ const LOGO_FILES: Record<string, string> = {
   Postman: "postman",
   "Visual Studio": "visual-studio",
   Unity: "unity",
-  // Testing
   Selenium: "selenium",
   Cypress: "cypress",
   Appium: "appium",
@@ -140,10 +126,8 @@ const LOGO_FILES: Record<string, string> = {
   JUnit: "junit",
   Jest: "jest",
   Cucumber: "cucumber",
-  // Networking
   Cisco: "cisco",
   Wireshark: "wireshark",
-  // Design
   Figma: "figma",
   "Adobe XD": "adobe-xd",
   Sketch: "sketch",
@@ -151,7 +135,6 @@ const LOGO_FILES: Record<string, string> = {
   "Adobe Illustrator": "illustrator",
   InVision: "invision",
   UML: "uml",
-  // Business systems
   SAP: "sap",
   Salesforce: "salesforce",
   ServiceNow: "servicenow",
@@ -159,8 +142,6 @@ const LOGO_FILES: Record<string, string> = {
 
 const filesBySkill = new Map(Object.entries(LOGO_FILES).map(([skill, file]) => [skill.toLowerCase(), file]));
 
-// The URL of a skill's logo, or null when it has none. The backend returns the vocabulary's names, but the match
-// ignores case and spacing at the ends in case one is written differently.
 export function skillLogoUrl(skill: string): string | null {
   const file = filesBySkill.get(skill.trim().toLowerCase());
   return file ? `${import.meta.env.BASE_URL}skill-logos/${file}.svg` : null;

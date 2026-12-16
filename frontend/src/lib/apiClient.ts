@@ -3,10 +3,8 @@ import { GENERIC_ERROR_MESSAGE } from "./cognitoMessages";
 import { saveSignInError } from "./signInNotice";
 
 const SESSION_ENDED_MESSAGE = "Your session has ended. Sign in again.";
-// Aurora Serverless can take a few seconds to wake up and answers 503 until then
 const WAKE_UP_RETRY_MS = 3_000;
 
-// A failed API call. status is the HTTP status, or 0 when the request did not reach the API.
 export class ApiError extends Error {
   readonly status: number;
 
@@ -17,7 +15,6 @@ export class ApiError extends Error {
   }
 }
 
-// The message to show for a failed API call: the API's own message, or the generic one
 export function getApiErrorMessage(error: unknown) {
   return error instanceof ApiError ? error.message : GENERIC_ERROR_MESSAGE;
 }
@@ -33,7 +30,6 @@ async function getAccessToken() {
   }
 }
 
-// The response body, or undefined when it is empty or not JSON
 async function readBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return undefined;
@@ -52,7 +48,6 @@ function getMessage(body: unknown) {
   return GENERIC_ERROR_MESSAGE;
 }
 
-// The session is gone or no longer accepted: sign out and reload Sign In, which shows why
 async function endSession(): Promise<never> {
   saveSignInError(SESSION_ENDED_MESSAGE);
   try {
@@ -96,12 +91,10 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   }
 }
 
-// GET a protected API route with the signed-in user's access token, such as apiGet("/candidate/profile")
 export function apiGet<T>(path: string) {
   return request<T>("GET", path);
 }
 
-// POST, PUT or DELETE a protected API route, sending body as JSON
 export function apiSend<T>(method: Exclude<Method, "GET">, path: string, body?: unknown) {
   return request<T>(method, path, body);
 }

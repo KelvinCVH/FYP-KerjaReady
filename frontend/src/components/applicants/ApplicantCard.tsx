@@ -85,7 +85,6 @@ export default function ApplicantCard({
       <ApplicantInsight
         name={name}
         insight={insight}
-        skillsMatchedAt={applicant.skills_matched_at}
         pending={insightPending}
         error={insightError}
         onStart={onStartInsight}

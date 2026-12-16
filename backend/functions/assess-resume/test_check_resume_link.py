@@ -1,12 +1,10 @@
-"""Tests for the A1 level 3 link check. Run: python -m pytest inference"""
-
 import pytest
 
 from check_resume_link import apply_link_check
 
 
 @pytest.mark.parametrize("level, text, pdf_links, expected", [
-    # counts as a link to the work
+    # These links identify specific work.
     (2, "AI Content Detector - github.com/kelvin/ai-content-detector", (), 3),
     (2, "Source: https://github.com/kelvin/ai-content-detector).", (), 3),
     (2, "Live app: https://kerjaready.vercel.app", (), 3),
@@ -14,7 +12,7 @@ from check_resume_link import apply_link_check
     (2, "Website design and maintenance: www.lexingtoneyecare.org", (), 3),
     (2, "Demo on huggingface.co/spaces/kelvin/resume-rater", (), 3),
     (2, "Projects (links in PDF)", ["https://github.com/kelvin/ai-content-detector"], 3),
-    # does not count
+    # Profiles and other non-work links must not qualify.
     (2, "GitHub: github.com/kelvin | LinkedIn: linkedin.com/in/kelvin", (), 2),
     (2, "Email: kelvin@gmail.com", (), 2),
     (2, "Acme Sdn Bhd (www.acme.com.my), Software Engineer Intern", (), 2),
@@ -22,8 +20,9 @@ from check_resume_link import apply_link_check
     (2, "Developed and customised the user interface in salesforce.com", (), 2),
     (2, "Lead Program Manager for corporate website www.riverbed.com", (), 2),
     (2, "Projects (links in PDF)", ["https://www.linkedin.com/in/kelvin"], 2),
-    (2, "Projects (links in PDF)", ["https://kelvin.dev"], 2),  # unknown site without context
-    # level 3 needs level 2 first
+    # An unrecognized site needs nearby text identifying it as the candidate's work.
+    (2, "Projects (links in PDF)", ["https://kelvin.dev"], 2),
+    # A link can raise A1 to level 3 only from level 2.
     (1, "github.com/kelvin/ai-content-detector", (), 1),
     (0, "github.com/kelvin/ai-content-detector", (), 0),
 ])

@@ -1,7 +1,3 @@
-"""
-PUT /candidate/target-role: save the role the signed-in candidate is aiming for.
-"""
-
 import base64
 import json
 from kerjaready_shared.api_handler import api_handler
@@ -10,7 +6,7 @@ from kerjaready_shared.data_api import run_query
 INVALID_ROLE = {"message": "Choose a role from the list."}
 
 def read_role_id(event):
-    """(True, role_id) for a valid body, where a null role_id clears the role; (False, None) otherwise."""
+    # Treat a valid null role ID as a request to clear the target role.
     try:
         body = event.get("body") or ""
         if event.get("isBase64Encoded"):

@@ -13,11 +13,9 @@ export type RegistrationErrorField = "email" | "password" | "code" | "form";
 export type RegistrationError = {
   field: RegistrationErrorField;
   message: string;
-  // Render a "Sign In" link after the message
   signInLink?: boolean;
 };
 
-// Maps an Amplify Auth (Cognito) error to a message and the field it belongs to
 export function mapRegistrationError(
   error: unknown,
   context: { password?: string } = {},

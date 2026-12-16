@@ -1,10 +1,3 @@
-"""
-Role checks and JSON response for API routes
-The first path segment decides the role:
-/candidate/* -> candidate group, /recruiter/* -> recruiter group
-and any other signed-in route needs one of the two
-"""
-
 import functools
 import json
 import traceback
@@ -13,10 +6,10 @@ from kerjaready_shared.data_api import DatabaseStarting
 ROLES = ("candidate", "recruiter")
 
 class AccessDenied(Exception):
-    """The signed-in user may not call this route"""
+    pass
 
 def parse_groups(value):
-    """API Gateway may pass cognito: groups as a list, a JSON string or "[a b]."""
+    # API Gateway can send Cognito groups as a list or a string.
     if isinstance(value, list):
         return [str(group) for group in value]
     text = str(value or "").strip()
@@ -26,7 +19,7 @@ def parse_groups(value):
     return [part for part in parts if part]
 
 def required_role(route_key):
-    """'GET /candidate/profile' -> 'candidate'. Routes without a role prefix -> None."""
+    # The first path segment selects the role for candidate and recruiter routes.
     path = route_key.split(" ", 1)[-1]
     first_segment = path.strip("/").split("/", 1)[0]
     return first_segment if first_segment in ROLES else None
@@ -52,8 +45,6 @@ def json_response(status_code, body):
     }
 
 def api_handler(handler):
-    """Wrap handler(event, user) -> (status_code, body) with the role check."""
-
     @functools.wraps(handler)
     def wrapper(event, context):
         try:

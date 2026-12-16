@@ -7,7 +7,7 @@ _s3 = None
 
 
 def _client():
-    """Regional endpoint, so the link points at the bucket's own region."""
+    # Sign links against the bucket's regional endpoint.
     global _s3
     if _s3 is None:
         region = os.environ["AWS_REGION"]

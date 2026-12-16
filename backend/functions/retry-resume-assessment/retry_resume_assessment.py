@@ -1,10 +1,4 @@
-"""
-POST /candidate/resumes/{resume_id}/retry: start the assessment again on the same resume.
-
-Allowed when it failed with "error", or when it has stalled (timed out). One conditional UPDATE resets it to
-uploaded, so a double click or two tabs can start only one run. Then process-resume is invoked in the background.
-202 when started, 409 when the run can't be retried now, 404 for another candidate's resume or a missing one.
-"""
+# Reset a failed or timed-out assessment once, then invoke the worker asynchronously.
 
 import json
 import os
@@ -28,7 +22,6 @@ def _client():
 
 
 def read_resume_id(event):
-    """The resume id from the path, or None when it is not a whole number."""
     value = (event.get("pathParameters") or {}).get("resume_id", "")
     return int(value) if value.isdigit() else None
 
@@ -56,7 +49,7 @@ def handler(event, user):
         )
         return (409, NOT_RETRYABLE) if owned else (404, NOT_FOUND)
 
-    # If this call fails, the row stays uploaded and is reported as timed out later, so Retry works again
+    # If invoking the worker fails, a timeout makes the resume eligible for another retry.
     _client().invoke(
         FunctionName=os.environ["PROCESS_FUNCTION_NAME"],
         InvocationType="Event",

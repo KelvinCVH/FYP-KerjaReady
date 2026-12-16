@@ -6,6 +6,4 @@ dist/
 .env
 __pycache__/
 docs/screenshots/
-.playwright-cli/
 data/
-.claude/

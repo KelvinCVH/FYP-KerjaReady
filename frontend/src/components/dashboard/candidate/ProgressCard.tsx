@@ -7,11 +7,9 @@ import type { CandidateProgress, ProgressStep, StepDetail } from "@/lib/candidat
 
 type ProgressCardProps = {
   progress: CandidateProgress;
-  // Try Again: reloads only the routes that failed
   onRetry: () => void;
 };
 
-// What the marker's colour says, for screen readers. A step still loading or failed says so in its detail line.
 const STATUS_TEXT: Partial<Record<ProgressStep["status"], string>> = { done: "Done", next: "Next", todo: "Not done" };
 
 function Detail({ detail }: { detail: StepDetail }) {
@@ -67,7 +65,6 @@ export default function ProgressCard({ progress, onRetry }: ProgressCardProps) {
           {done.status === "error" && (
             <div className="-my-2.5 flex min-h-11 items-center gap-1">
               <p className="text-sm text-muted-foreground">Some steps couldn’t load</p>
-              {/* The Next Step panel has its own Try Again when it needs one */}
               {next.status !== "error" && (
                 <Button
                   type="button"

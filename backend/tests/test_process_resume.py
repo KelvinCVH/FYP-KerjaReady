@@ -21,8 +21,6 @@ def s3_event(key=KEY):
 
 
 class Pipeline:
-    """Fakes the database and assess-resume. extract, rate and match are answers or exceptions to raise."""
-
     def __init__(self, monkeypatch, extract=None, rate=None, match=None, claimable=True, assessed=True):
         self.assess_calls = []
         self.extract = extract if extract is not None else {"text": "resume text", "pdf_links": []}
@@ -45,11 +43,12 @@ class Pipeline:
         self.database = FakeDatabase(answer)
         monkeypatch.setattr(process_resume, "run_query", self.database)
         monkeypatch.setattr(process_resume, "assess", self.fake_assess)
-        # set_status lives in the shared module and calls its own run_query
+        # The shared status helper has its own query binding.
         monkeypatch.setattr("kerjaready_shared.resume_status.run_query", self.database)
         monkeypatch.setenv("RESUME_BUCKET_NAME", BUCKET)
 
     def fake_assess(self, payload):
+        # Assessment stubs can return a result or raise an exception.
         self.assess_calls.append(payload)
         result = {"extract": self.extract, "match_skills": self.match}.get(payload.get("action"), self.rate)
         if isinstance(result, Exception):
@@ -57,7 +56,6 @@ class Pipeline:
         return result
 
     def statuses(self):
-        """The status set by each set_status call, in order."""
         return [
             (params["status"], params.get("failure_reason"))
             for sql, params in self.database.queries
@@ -114,7 +112,6 @@ def test_duplicate_s3_event_starts_only_one_run(monkeypatch):
     process_resume.handler(s3_event())
     process_resume.handler(s3_event())
 
-    # One extract, one rate and one match, from the first event only
     assert len(pipeline.assess_calls) == 3
     assert pipeline.statuses() == [("rating", None), ("done", None)]
 
@@ -138,14 +135,14 @@ def test_unreadable_file_fails_with_its_code(monkeypatch, code):
 
 def test_reading_exception_fails_with_error_and_is_not_raised(monkeypatch):
     pipeline = Pipeline(monkeypatch, extract=RuntimeError("container crashed"))
-    process_resume.handler(s3_event())  # no exception
+    process_resume.handler(s3_event())
 
     assert pipeline.statuses() == [("failed", "error")]
 
 
 def test_rating_exception_fails_with_error_and_is_not_raised(monkeypatch):
     pipeline = Pipeline(monkeypatch, rate=RuntimeError("model failed"))
-    process_resume.handler(s3_event())  # no exception
+    process_resume.handler(s3_event())
 
     assert pipeline.statuses() == [("rating", None), ("failed", "error")]
 
@@ -174,7 +171,7 @@ def test_no_skills_only_clears_the_old_rows(monkeypatch):
 
 def test_skill_matching_exception_fails_with_error_and_is_not_raised(monkeypatch):
     pipeline = Pipeline(monkeypatch, match=RuntimeError("matching failed"))
-    process_resume.handler(s3_event())  # no exception
+    process_resume.handler(s3_event())
 
     assert pipeline.statuses() == [("rating", None), ("failed", "error")]
     assert pipeline.skill_queries() == []

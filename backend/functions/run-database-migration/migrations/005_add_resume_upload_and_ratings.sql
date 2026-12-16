@@ -1,12 +1,9 @@
--- Resume upload and rubric ratings
-
--- resumes table: The row is created before the upload, so the text is filled in after extraction
+-- The resume row is created before its text is extracted.
 ALTER TABLE resumes ALTER COLUMN extracted_text DROP NOT NULL;
 
--- resumes table: Track the upload and assessment so the app can show progress
 ALTER TABLE resumes ADD COLUMN IF NOT EXISTS status varchar(10) NOT NULL DEFAULT 'uploading';
 ALTER TABLE resumes DROP CONSTRAINT IF EXISTS resumes_status_check;
--- NOT VALID: this file reruns on every deploy, and 006 has since replaced these values
+-- Skip validation because migration 006 has replaced these statuses on later deploys.
 ALTER TABLE resumes ADD CONSTRAINT resumes_status_check CHECK (status IN ('uploading', 'assessing', 'done', 'failed')) NOT VALID;
 COMMENT ON COLUMN resumes.status IS 'uploading, assessing, done or failed';
 
@@ -15,7 +12,6 @@ ALTER TABLE resumes DROP CONSTRAINT IF EXISTS resumes_failure_reason_check;
 ALTER TABLE resumes ADD CONSTRAINT resumes_failure_reason_check CHECK (failure_reason IN ('not_pdf', 'no_text', 'error'));
 COMMENT ON COLUMN resumes.failure_reason IS 'Why the assessment failed, only set when status is failed';
 
--- resume_ratings table: Rubric ratings from kerjaready-assess-resume, one row per resume
 CREATE TABLE IF NOT EXISTS resume_ratings(
     resume_id bigint PRIMARY KEY REFERENCES resumes (resume_id) ON DELETE CASCADE,
     a1_rating smallint NOT NULL CHECK (a1_rating BETWEEN 0 AND 3),

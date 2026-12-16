@@ -1,6 +1,4 @@
-"""
-Cognito post confirmation trigger: Finish registration after the email is verified
-"""
+# Finish registration after Cognito confirms the email address.
 
 import json
 import os
@@ -14,7 +12,7 @@ CREATE_USER_RECORD_FUNCTION_NAME = os.environ["CREATE_USER_RECORD_FUNCTION_NAME"
 def handler(event, context):
     if event["triggerSource"] != "PostConfirmation_ConfirmSignUp":
         print(f"Skipped trigger source: {event['triggerSource']}")
-        return event # such as password reset
+        return event
 
     user_pool_id = event["userPoolId"]
     username = event["userName"]
@@ -28,8 +26,7 @@ def handler(event, context):
         UserPoolId=user_pool_id, Username=username, GroupName=account_type
     )
 
-    # UserCreateDate is the consent time: email sign-ups must tick the consent box,
-    # and Google users agree through the Privacy Notice line under the Google button.
+    # Use Cognito's account creation time as the consent timestamp.
     user = cognito.admin_get_user(UserPoolId=user_pool_id, Username=username)
     
     record = {

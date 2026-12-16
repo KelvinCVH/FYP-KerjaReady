@@ -5,7 +5,6 @@ import { useApiData } from "@/hooks/useApiData";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { getRecruiterProfile } from "@/lib/profileApi";
 
-// The recruiter's read-only account details, including their company. Recruiters have no target role.
 export default function RecruiterProfilePage() {
   usePageTitle("Profile | KerjaReady");
 

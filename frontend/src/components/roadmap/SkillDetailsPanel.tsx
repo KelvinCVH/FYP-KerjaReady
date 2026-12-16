@@ -10,13 +10,11 @@ import { minorHeading } from "./styles";
 type SkillDetailsPanelProps = {
   id: string;
   milestone: SkillMilestone;
-  // 1-based position in demand order, and how many skills there are
   step: number;
   total: number;
   onClose: () => void;
 };
 
-// A sub-section with its h4, left out by the caller when it has nothing to show
 function Part({ title, icon, children }: { title: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <div>
@@ -29,8 +27,6 @@ function Part({ title, icon, children }: { title: string; icon?: ReactNode; chil
   );
 }
 
-// How to learn the selected skill and show it on a resume, under the carousel (mockup). Every text in it is written
-// by AI and shown as plain text. Sub-sections with nothing in them are left out.
 export default function SkillDetailsPanel({ id, milestone, step, total, onClose }: SkillDetailsPanelProps) {
   const headingId = `${id}-heading`;
   const { skill, practice_project: project } = milestone;

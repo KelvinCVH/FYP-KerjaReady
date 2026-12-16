@@ -6,7 +6,6 @@ type FieldErrorProps = {
   children: ReactNode;
 };
 
-// Error text under a form field. Link it to the field with aria-describedby.
 export default function FieldError({ id, children }: FieldErrorProps) {
   return (
     <p id={id} className="flex gap-2 text-sm text-destructive">

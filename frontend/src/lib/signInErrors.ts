@@ -14,7 +14,6 @@ export type SignInError = {
   message: string;
 };
 
-// Maps a Sign In or password reset error (Amplify Auth / Cognito) to a message and the field it belongs to
 export function mapSignInError(
   error: unknown,
   context: { password?: string } = {},
@@ -22,7 +21,6 @@ export function mapSignInError(
   switch (getErrorName(error)) {
     case "NotAuthorizedException":
     case "UserNotFoundException":
-      // Cognito locks an account for a while after repeated wrong passwords
       if (error instanceof Error && /attempts exceeded/i.test(error.message)) {
         return { field: "form", message: TOO_MANY_ATTEMPTS_MESSAGE };
       }

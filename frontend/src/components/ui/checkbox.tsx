@@ -3,7 +3,6 @@ import { cn } from "cn"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
 import { CheckIcon } from "lucide-react"
 
-// 20px box with a 4px radius (approved exception to the 8px control radius: 8px reads as a radio at this size)
 function Checkbox({
   className,
   ...props

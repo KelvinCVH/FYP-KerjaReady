@@ -1,5 +1,3 @@
-"""Tests for resume skill matching. Run: python -m pytest backend/functions/assess-resume"""
-
 from pathlib import Path
 
 import numpy as np
@@ -22,7 +20,7 @@ Led R&D on a churn model with the data team
 
 
 class FakeEmbedder:
-    """Three skills in a 3-d space. A line points at a skill when it contains the skill's keyword."""
+    # Use one vector axis for each of the three test skills.
 
     skill_names = ["Python", "Data visualisation", "Agile"]
     skill_vectors = np.eye(3, dtype=np.float32)
@@ -57,8 +55,8 @@ def test_rule_based_match_keeps_the_existing_behaviour(vocabulary):
     found = find_skills(RESUME, vocabulary)
     assert {"Python", "SQL", "Docker"} <= set(found)
     assert found["Python"] == "Skills: Python, SQL, Docker"
-    assert "R" not in found  # "R&D" is blocked
-    assert "Data science" not in found  # field of study on a degree line
+    assert "R" not in found  # Keep R&D from matching R.
+    assert "Data science" not in found  # A degree subject alone does not evidence a skill.
 
 
 def test_semantic_lines_skip_short_duplicate_and_degree_lines():
@@ -83,7 +81,7 @@ def test_semantic_match_adds_only_skills_the_rules_did_not_find(vocabulary, monk
         "evidence": "Built Power BI dashboards that show monthly sales by region for the finance team",
         "method": "semantic",
     }]
-    assert len({match["skill"] for match in matches}) == len(matches)  # Python stays a rule-based match only
+    assert len({match["skill"] for match in matches}) == len(matches)
 
 
 def test_relative_score_is_how_far_a_skill_stands_out_on_its_line():
@@ -137,7 +135,7 @@ def test_a_skill_found_by_the_rules_is_not_implied_again(vocabulary, implication
 
 
 def test_implied_skills_do_not_imply_further(vocabulary, implications, no_semantic):
-    # RAG implies Large language models; Large language models implies Natural language processing; RAG does not
+    # Only directly evidenced skills imply broader skills, so implications cannot chain.
     matches = {m["skill"]: m["method"] for m in match_resume_skills(
         "Built a RAG chatbot for customer service", vocabulary, FakeEmbedder(), implications)}
 

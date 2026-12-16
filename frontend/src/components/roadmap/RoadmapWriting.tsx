@@ -3,8 +3,6 @@ import { LoaderCircle } from "lucide-react";
 import { profileCard, sectionIconTile } from "@/components/profile/styles";
 import { focusedHeading } from "./styles";
 
-// Shown while the background agent writes the roadmap (generating mockup). The bar has no percentage because the
-// agent doesn't report one; under reduced motion it stays still.
 export default function RoadmapWriting({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
   return (
     <div className={`${profileCard} flex items-start gap-4`}>

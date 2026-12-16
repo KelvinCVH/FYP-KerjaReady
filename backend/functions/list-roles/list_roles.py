@@ -1,7 +1,3 @@
-"""
-GET /roles: the target roles in the KB for the role picker
-"""
-
 from kerjaready_shared.api_handler import api_handler
 from kerjaready_shared.data_api import run_query
 

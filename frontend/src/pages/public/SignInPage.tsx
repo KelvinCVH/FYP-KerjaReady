@@ -24,7 +24,6 @@ const PASSWORD_RESET_NOTICE = "Your password has been reset. Sign in with your n
 type FieldName = "email" | "password";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-// Router state set by the Google callback ({ error }) and by Reset Password ({ notice, email })
 type SignInState = { error?: string; notice?: "password-reset"; email?: string };
 
 function readSignInState(state: unknown): SignInState {
@@ -47,7 +46,6 @@ export default function SignInPage() {
   const [email, setEmail] = useState(initial.notice ? (initial.email ?? "") : "");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
-  // The no-role error is saved in storage because Google sign-out reloads the page
   const [formError, setFormError] = useState<string | null>(
     () => initial.error ?? readSignInError(),
   );
@@ -65,11 +63,8 @@ export default function SignInPage() {
 
   useEffect(() => {
     clearSignInError();
-    // Drop the router state so a refresh does not show the message again
     if (location.state) navigate(".", { replace: true, state: null });
-    // After a password reset the email is filled in, so continue at the password
     if (initial.notice) passwordRef.current?.focus();
-    // Runs once for the state this page opened with
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -82,7 +77,6 @@ export default function SignInPage() {
     formAlertRef.current?.focus();
   }
 
-  // Already signed in (for example after Back from a dashboard): go straight to the dashboard
   useEffect(() => {
     let active = true;
     (async () => {
@@ -139,7 +133,6 @@ export default function SignInPage() {
         return;
       }
       if (nextStep.signInStep === "CONFIRM_SIGN_UP") {
-        // The account exists but the email is not verified yet: send a fresh code and verify it
         try {
           await resendSignUpCode({ username });
         } catch {

@@ -10,12 +10,10 @@ import { hasSession, redirectSignedInUser } from "@/lib/userRole";
 const GOOGLE_FAILED_MESSAGE = "Google sign-in didn’t finish. Try again.";
 const TIMEOUT_MS = 15_000;
 
-// Cognito returns here after Google. Amplify's OAuth listener exchanges the code for tokens.
 export default function AuthCallbackPage() {
   usePageTitle("Signing In | KerjaReady");
 
   const navigate = useNavigate();
-  // Set once the page has decided where to go, so StrictMode's second effect run does nothing
   const handled = useRef(false);
 
   useEffect(() => {
@@ -30,13 +28,11 @@ export default function AuthCallbackPage() {
     async function finishSignIn() {
       if (handled.current) return;
       handled.current = true;
-      // With no role the user is signed out, so Sign In shows the saved error
       if (!(await redirectSignedInUser(navigate))) navigate("/sign-in", { replace: true });
     }
 
     const params = new URLSearchParams(window.location.search);
     const errorDescription = params.get("error_description");
-    // The pre sign-up Lambda rejected the Google account, for example a recruiter email
     if (errorDescription) {
       goToSignIn(cleanCognitoMessage(errorDescription));
       return;
@@ -55,7 +51,6 @@ export default function AuthCallbackPage() {
       if (payload.event === "signInWithRedirect_failure") goToSignIn(GOOGLE_FAILED_MESSAGE);
     });
 
-    // The listener can finish before this page mounts. fetchAuthSession waits for it, so check once.
     hasSession().then((signedIn) => {
       if (active && signedIn) void finishSignIn();
     });

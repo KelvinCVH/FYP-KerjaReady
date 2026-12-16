@@ -76,7 +76,6 @@ def test_the_view_link_still_lasts_an_hour(monkeypatch, no_s3):
 
 
 def test_by_id_for_another_candidates_resume_gives_404(monkeypatch):
-    # The query is filtered by owner, so another candidate's resume returns no row
     status, body = call(monkeypatch, FakeDatabase(), candidate_event(BY_ID, 99))
 
     assert status == 404

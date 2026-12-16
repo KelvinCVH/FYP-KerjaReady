@@ -71,16 +71,18 @@ export default function RecruiterApplicationsPage() {
 
   const loaded = state.status === "ready" ? state.data : NO_LISTINGS;
   const insights = useApplicantInsights(loaded, setData, refresh);
-  const listings = loaded.map((listing) => ({ ...listing, applicants: sortApplicants(listing.applicants, sort) }));
+  const listings = loaded.map((listing) => ({
+    ...listing,
+    applicantCount: listing.applicants.length,
+    toReview: listing.applicants.filter((applicant) => applicant.status === "submitted").length,
+    applicants: sortApplicants(listing.applicants, sort),
+  }));
   const requested = searchParams.get("listing");
   const requestedId = requested !== null && isListingId(requested) ? Number(requested) : null;
   const targetId = listings.some((listing) => listing.listing_id === requestedId) ? requestedId : null;
   const firstOpenId = targetId ?? listings[0]?.listing_id ?? null;
-  const applicantCount = listings.reduce((sum, listing) => sum + listing.applicants.length, 0);
-  const toReview = listings.reduce(
-    (sum, listing) => sum + listing.applicants.filter((applicant) => applicant.status === "submitted").length,
-    0,
-  );
+  const applicantCount = listings.reduce((sum, listing) => sum + listing.applicantCount, 0);
+  const toReview = listings.reduce((sum, listing) => sum + listing.toReview, 0);
 
   const viewedListing = viewing ? listings.find((listing) => listing.listing_id === viewing.listingId) : undefined;
   const viewedIndex =
@@ -196,6 +198,8 @@ export default function RecruiterApplicationsPage() {
           <ListingApplicants
             key={listing.listing_id}
             listing={listing}
+            applicantCount={listing.applicantCount}
+            toReview={listing.toReview}
             sort={sort}
             open={isOpen(listing.listing_id)}
             onOpenChange={(open) => setOpen(listing.listing_id, open)}

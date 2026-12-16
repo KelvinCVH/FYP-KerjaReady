@@ -1,10 +1,4 @@
-"""Rubric v1.0 as candidates see it (frontend/src/lib/rubric.ts), shared by the guidance agent's tools (KR-97) and
-the roadmap API (KR-98).
-
-Each criterion is (ratings column, name, question, level labels, next-level wording). Levels run 0 to 3; the
-next-level wording for a level says what reaching the next one needs, and is None at the top level.
-"""
-
+# Keep this shared rubric aligned with frontend/src/lib/rubric.ts.
 RUBRIC = [
     ("a1_rating", "Work Evidence", "Do the entries say what was built or done, and with which technologies?",
      ["Not shown", "Limited", "Clear", "Strong"],

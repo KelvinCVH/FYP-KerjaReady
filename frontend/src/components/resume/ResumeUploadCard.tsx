@@ -11,17 +11,12 @@ import { validateResumeFile } from "@/lib/resumeFile";
 import ResumeDropzone from "./ResumeDropzone";
 import SelectedResumeFile from "./SelectedResumeFile";
 
-// idle: no file or a file not yet uploaded. failed: the last upload failed and can be tried again.
 type Phase = "idle" | "uploading" | "failed" | "uploaded";
 
 type ResumeUploadCardProps = {
-  // Set when the card replaces the current ratings: shows Cancel, which returns to them
   onCancel?: () => void;
-  // The card's heading, so the page can move focus to it when the card appears
   headingRef?: Ref<HTMLHeadingElement>;
-  // Called once the PDF is in S3, so the page can show the assessment's progress below the card
   onUploaded?: (resumeId: number, fileName: string) => void;
-  // A resume uploaded before the page loaded, still being assessed: shown as its file row, not the drop area
   existingFileName?: string;
 };
 
@@ -36,21 +31,17 @@ const hints: Record<Exclude<Phase, "uploaded">, string | null> = {
 export default function ResumeUploadCard({ onCancel, headingRef, onUploaded, existingFileName }: ResumeUploadCardProps) {
   const [file, setFile] = useState<File | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
-  // A file check message or a failed upload, shown in the red banner
   const [error, setError] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const chooseRef = useRef<HTMLButtonElement>(null);
   const uploadRef = useRef<HTMLButtonElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
-  // Set while an upload runs, so a second click can't start another one
   const busyRef = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
 
-  // Leaving the page stops an upload in progress
   useEffect(() => () => controllerRef.current?.abort(), []);
 
-  // Closing or reloading the tab mid-upload asks the browser to confirm first
   useEffect(() => {
     if (phase !== "uploading") return;
     function warn(event: BeforeUnloadEvent) {
@@ -64,8 +55,6 @@ export default function ResumeUploadCard({ onCancel, headingRef, onUploaded, exi
     inputRef.current?.click();
   }
 
-  // Shared by the file picker and drag and drop. The control that had focus may be gone after the
-  // change, so focus moves to the one the user needs next.
   function selectFile(picked: File) {
     const message = validateResumeFile(picked);
     flushSync(() => {
@@ -79,13 +68,10 @@ export default function ResumeUploadCard({ onCancel, headingRef, onUploaded, exi
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
     const picked = event.target.files?.[0];
-    // Reset, so choosing the same file again still fires a change
     event.target.value = "";
     if (picked) selectFile(picked);
   }
 
-  // Creates the resume record, then uploads the PDF to S3. A retry always starts again here, so it
-  // gets a fresh upload form.
   async function upload() {
     if (!file || busyRef.current) return;
     const message = validateResumeFile(file);
@@ -105,8 +91,6 @@ export default function ResumeUploadCard({ onCancel, headingRef, onUploaded, exi
       if (controller.signal.aborted) return;
       await uploadResumeFile(created.upload, file, controller.signal);
       if (controller.signal.aborted) return;
-      // Render the success message and the progress card now, so the message exists to take focus from the
-      // removed upload button
       flushSync(() => {
         setPhase("uploaded");
         onUploaded?.(created.resume_id, file.name);
@@ -123,7 +107,6 @@ export default function ResumeUploadCard({ onCancel, headingRef, onUploaded, exi
 
   const uploading = phase === "uploading";
   const uploaded = phase === "uploaded";
-  // Once an upload starts, the old ratings are no longer the latest, so there is nothing to go back to
   const showCancel = onCancel && !uploading && !uploaded;
 
   return (
@@ -149,7 +132,6 @@ export default function ResumeUploadCard({ onCancel, headingRef, onUploaded, exi
         )}
       </div>
 
-      {/* Picked through Choose PDF or Change File, so it stays out of the tab order */}
       <input
         ref={inputRef}
         type="file"
@@ -186,7 +168,6 @@ export default function ResumeUploadCard({ onCancel, headingRef, onUploaded, exi
           </div>
         )}
 
-        {/* Once uploaded, the progress card below the card takes over */}
         {file && !uploaded && (
           <div className="flex items-center gap-4 pt-1">
             <LoadingButton
@@ -194,12 +175,10 @@ export default function ResumeUploadCard({ onCancel, headingRef, onUploaded, exi
               pending={uploading}
               pendingLabel="Uploading…"
               onClick={upload}
-              // Grey while uploading, so the label keeps full contrast (not a faded green)
               className={cn(uploading && "bg-muted text-muted-foreground hover:bg-muted")}
             >
               {phase === "failed" ? "Try Again" : "Upload and Assess"}
             </LoadingButton>
-            {/* Always in the page while a file is chosen, so the uploading hint is announced */}
             <p role="status" className="text-sm text-muted-foreground">
               {hints[phase]}
             </p>

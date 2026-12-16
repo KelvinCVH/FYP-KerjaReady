@@ -1,19 +1,14 @@
-"""Read an uploaded resume PDF: its text, and the web links behind its hyperlinks.
-
-A link such as "GitHub" in a PDF often hides its address, so the addresses are read from the
-PDF's link annotations and passed to the A1 link check as pdf_links.
-"""
+# Read PDF link annotations so the A1 check can use URLs hidden behind link text.
 
 import io
 
 from pypdf import PdfReader
 
-MAX_PAGES = 10  # a resume is a few pages; this bounds the time for very long files
-MIN_TEXT_CHARACTERS = 200  # less than this is treated as a scanned PDF with no readable text
+MAX_PAGES = 10  # Limit pages to bound processing time for unusually long PDFs.
+MIN_TEXT_CHARACTERS = 200  # Treat very short extracted text as an unreadable scan.
 
 
 class UnreadablePdf(Exception):
-    """reason is "not_pdf" (not a PDF, or damaged) or "no_text" (scanned or password-protected)."""
 
     def __init__(self, reason):
         super().__init__(reason)
@@ -35,7 +30,6 @@ def _page_links(page):
 
 
 def read_resume_pdf(data):
-    """(text, links) from the PDF bytes, or UnreadablePdf."""
     if b"%PDF-" not in data[:1024]:
         raise UnreadablePdf("not_pdf")
     try:
@@ -49,13 +43,13 @@ def read_resume_pdf(data):
             except Exception as error:
                 raise UnreadablePdf("no_text") from error
         pages = reader.pages[:MAX_PAGES]
-        # PostgreSQL text cannot hold NUL characters, which some PDFs produce
+        # Strip NUL characters because PostgreSQL text cannot store them.
         text = "\n".join(page.extract_text() or "" for page in pages).replace("\x00", "")
         links = list(dict.fromkeys(link for page in pages for link in _page_links(page)))
     except UnreadablePdf:
         raise
     except Exception as error:
-        print(f"PDF could not be read: {type(error).__name__}")  # the type only, never the content
+        print(f"PDF could not be read: {type(error).__name__}")  # Log the error type without PDF contents.
         raise UnreadablePdf("not_pdf") from error
 
     if len(text.strip()) < MIN_TEXT_CHARACTERS:

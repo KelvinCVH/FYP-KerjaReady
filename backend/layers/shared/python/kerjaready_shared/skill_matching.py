@@ -1,20 +1,14 @@
-"""Find skills from the curated vocabulary in text, line by line.
-
-Used by kerjaready-assess-resume for resumes and by knowledge-base-pipeline/extract_role_skills.py for job
-postings, so resumes and role profiles use one definition of each skill. Reads the CSV without pandas,
-which the Lambda container does not install.
-"""
-
+# Resume assessments and job postings use the same skill vocabulary.
 import csv
 import re
 
-# Phrases removed before matching, because they contain a skill name with another meaning
+# Ignore phrases where a skill name has another meaning.
 BLOCKED_PHRASES = re.compile(
     r"cisco ios|go-live|go live|go-to-market|go to market|san francisco|r&d|"
     r"ui/ux designers?|ux/ui designers?|ux designers?",
     re.IGNORECASE,
 )
-# Field-of-study names count as skills only outside education requirement lines
+# Count field-of-study names only outside education requirement lines.
 FIELD_OF_STUDY_SKILLS = {"Data science", "Statistics", "Data analysis", "Cybersecurity", "Machine learning"}
 EDUCATION_LINE = re.compile(r"degree|diploma|bachelor|master'?s|ph\.?d|graduate in|graduated in|qualification", re.I)
 
@@ -26,13 +20,12 @@ def split_aliases(value):
 def alias_pattern(aliases, case_sensitive):
     alternatives = "|".join(re.escape(alias) for alias in sorted(aliases, key=len, reverse=True))
     if case_sensitive:
-        # "R" or "Go" must not touch &, - or ', so "R&D" and "C-level" are not skills
+        # Avoid matching short aliases inside terms like "R&D" and "C-level".
         return re.compile(rf"(?<![\w+#&'-])(?:{alternatives})(?![\w+#&'-])")
     return re.compile(rf"(?<![\w+#])(?:{alternatives})(?![\w+#])", re.IGNORECASE)
 
 
 def load_vocabulary(vocabulary_csv):
-    """Each skill with its compiled alias patterns, in file order."""
     vocabulary = []
     with open(vocabulary_csv, newline="", encoding="utf-8") as file:
         for row in csv.DictReader(file):
@@ -46,7 +39,6 @@ def load_vocabulary(vocabulary_csv):
 
 
 def load_implications(implications_csv, skill_names):
-    """{skill: [broader skills it implies]} from the curated list, in file order. Every name must be a vocabulary skill."""
     known, implications = set(skill_names), {}
     with open(implications_csv, newline="", encoding="utf-8") as file:
         for row in csv.DictReader(file):
@@ -58,7 +50,7 @@ def load_implications(implications_csv, skill_names):
 
 
 def find_skills(text, vocabulary):
-    """Each skill found in the text, with the first line it appears in."""
+    # Keep the first matching line as evidence for each skill.
     found = {}
     for line in text.splitlines():
         searchable = BLOCKED_PHRASES.sub(" ", line)

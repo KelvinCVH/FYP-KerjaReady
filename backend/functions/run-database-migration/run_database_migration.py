@@ -1,6 +1,3 @@
-"""
-Apply the SQL migration files to Aurora through the RDS data API.
-"""
 import os
 import time
 from pathlib import Path
@@ -18,10 +15,7 @@ MAX_ATTEMPTS = 24
 RETRY_DELAY_SECONDS = 5
 
 def split_statements(sql_text: str) -> list[str]:
-    """
-    Split a migration file into single statements, skipping comment line.
-    The Data API runs one statement per call, so each statement is sent seperately
-    """
+    # Split migrations because the RDS Data API executes one statement per call.
     statements, current = [], []
     for line in sql_text.splitlines():
         stripped = line.strip()
@@ -37,9 +31,7 @@ def split_statements(sql_text: str) -> list[str]:
     return statements
 
 def execute_statement(sql: str) -> None:
-    """
-    Run one statement, retrying while Aurora resumes from auto-pause
-    """
+    # Retry migration statements while Aurora resumes from auto-pause.
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             rds_data.execute_statement(

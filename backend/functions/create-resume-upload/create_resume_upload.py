@@ -1,9 +1,4 @@
-"""
-POST /candidate/resumes: start a resume upload for the signed-in candidate.
-
-Saves the resume row (status: uploading) and returns a presigned POST, so the browser
-sends the PDF straight to S3. S3 itself rejects files over 5 MB or not sent as a PDF.
-"""
+# Create an upload record and let the browser send the PDF directly to S3.
 
 import base64
 import json
@@ -23,7 +18,7 @@ _s3 = None
 
 
 def _client():
-    """Regional endpoint, so the browser posts to the bucket's own region."""
+    # Use the bucket's regional endpoint for the browser upload.
     global _s3
     if _s3 is None:
         region = os.environ["AWS_REGION"]
@@ -37,7 +32,6 @@ def _client():
 
 
 def read_file_name(event):
-    """The PDF's file name from the body, or None when the body or name is not valid."""
     try:
         body = event.get("body") or ""
         if event.get("isBase64Encoded"):

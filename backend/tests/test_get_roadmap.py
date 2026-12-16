@@ -12,7 +12,7 @@ CONTEXT_ROW = {"role_id": 4, "title": "AI/ML Engineer", "posting_count": 52,
 RUN_ROW = {"run_id": 200, "status": "done", "created_at": "2026-11-26T01:10:00Z",
            "finished_at": "2026-11-26T01:10:22Z"}
 RATINGS_ROW = {"a1_rating": 2, "a2_rating": 1, "a3_rating": 2, "b2_rating": 3}
-# 14/52 = 0.2692, 8/52 = 0.1538, 7/52 = 0.1346. done comes from the done_skills join (KR-99).
+# Completion comes from the done_skills join.
 PROFILE_ROWS = [
     {"skill_id": 101, "name": "TensorFlow", "demand_share": 0.2692,
      "why_it_matters": "Postings ask for TensorFlow to train models.", "done": True},

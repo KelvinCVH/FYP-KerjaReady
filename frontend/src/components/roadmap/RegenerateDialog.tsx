@@ -14,15 +14,11 @@ import {
 } from "@/components/ui/dialog";
 
 type RegenerateDialogProps = {
-  // The Regenerate Roadmap button, so the page can return focus to it when a new run can't start
   triggerRef: Ref<HTMLButtonElement>;
-  // A run is starting: the button shows "Starting…" and ignores clicks
   starting: boolean;
   onConfirm: () => void;
 };
 
-// The Regenerate Roadmap button and its confirmation, because a new run replaces the roadmap on screen.
-// Closing returns focus to the button, which shows "Starting…" until the new run starts or fails.
 export default function RegenerateDialog({ triggerRef, starting, onConfirm }: RegenerateDialogProps) {
   const [open, setOpen] = useState(false);
 

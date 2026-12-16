@@ -1,13 +1,9 @@
 type SkillDemandProps = {
-  // How many of the role's postings ask for the skill, counted by the API
   postings: number;
-  // The same as a share of the role's postings, from 0 to 1
   demandShare: number;
   postingCount: number;
 };
 
-// How often the role's postings ask for a skill: a small bar and "14 (27%)".
-// The bar is decoration; screen readers hear "Asked in 14 of 52 postings (27%)".
 export default function SkillDemand({ postings, demandShare, postingCount }: SkillDemandProps) {
   const percent = Math.round(demandShare * 100);
 

@@ -7,9 +7,7 @@ type Profile = CandidateProfile | RecruiterProfile;
 type Row = {
   label: string;
   value: string;
-  // Names, email addresses and company names are kept out of browser auto-translation
   noTranslate?: boolean;
-  // A placeholder rather than real data
   missing?: boolean;
 };
 
@@ -18,7 +16,6 @@ const ACCOUNT_TYPE_LABELS: Record<Profile["account_type"], string> = {
   recruiter: "Recruiter",
 };
 
-// Read-only name, email, company (recruiters only) and account type
 export default function AccountDetailsCard({ profile }: { profile: Profile }) {
   const rows: Row[] = [
     { label: "Full Name", value: profile.full_name, noTranslate: true },

@@ -1,21 +1,17 @@
-"""
-Run SQL through the RDS data API, waiting briefly while Aurora resumes from zero
-"""
-
 import json
 import os
 import time
 import boto3
 from botocore.exceptions import ClientError
 
-# API Gateway gives up after 30s, so the total wait must be shorter than that
+# Keep Aurora resume retries under API Gateway's 30-second timeout.
 ATTEMPTS = 5
 WAIT_SECONDS = 4
 
 _rds_data = None
 
 class DatabaseStarting(Exception):
-    """Aurora is resume after scaling to zero"""
+    pass
 
 def _client():
     global _rds_data
@@ -24,7 +20,6 @@ def _client():
     return _rds_data
 
 def run_query(sql, parameters=None):
-    """Return the rows as a list of dicts"""
     for attempt in range (1, ATTEMPTS+1):
         try:
             response = _client().execute_statement(

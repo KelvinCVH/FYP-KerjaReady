@@ -8,21 +8,16 @@ import type { ResumeSummary } from "@/lib/resumeApi";
 import type { SkillGapRole } from "@/lib/skillGapApi";
 import ResumeSelect from "./ResumeSelect";
 
-// "loading" while the selected resume's skill gap loads; null when it failed, so nothing from another resume shows
 export type SkillCounts = { evidenced: number; total: number } | "loading" | null;
 
 type SkillGapContextCardProps = {
   targetRole: SkillGapRole;
   counts: SkillCounts;
-  // Assessed resumes, newest first
   resumes: ResumeSummary[];
   selectedId: number;
   onSelect: (resumeId: number) => void;
 };
 
-// "Posted Feb 2024 to Oct 2026 · ", or "Posted Oct 2026 · " when both fall in one month. Nothing when a date is
-// missing (the role has no postings, or the API is older than the date range), so the line is only the link.
-// whitespace-nowrap keeps each month and year together.
 function PostedRange({ first, last }: { first?: string | null; last?: string | null }) {
   if (!first || !last) return null;
   const from = formatMonth(first);
@@ -54,7 +49,6 @@ function PostedRange({ first, last }: { first?: string | null; last?: string | n
   );
 }
 
-// One row above the columns: the saved target role, how many of its skills are evidenced, and the resume compared
 export default function SkillGapContextCard({
   targetRole,
   counts,
@@ -88,7 +82,6 @@ export default function SkillGapContextCard({
         </div>
       </div>
 
-      {/* Kept as an empty cell when hidden, so the resume selector stays in its column */}
       <div>
         {showCounts && (
           <>

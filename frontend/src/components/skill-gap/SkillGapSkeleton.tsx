@@ -32,8 +32,6 @@ function Columns() {
   );
 }
 
-// The loading mockup's shapes (DESIGN.md 9.3). columnsOnly: just the two columns, while switching resume.
-// Decoration only: the page's status message says what is loading.
 export default function SkillGapSkeleton({ columnsOnly = false }: { columnsOnly?: boolean }) {
   if (columnsOnly) {
     return (

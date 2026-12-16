@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 
-// KerjaReady wordmark linking home. Used by the landing and auth headers.
 export default function Logo() {
   return (
     <Link

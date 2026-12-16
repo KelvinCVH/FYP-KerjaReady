@@ -75,11 +75,9 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: "dashboard", element: <CandidateDashboardPage /> },
-      // The latest assessment, or an earlier one by id: the same page either way
       { path: "resume/:resumeId?", element: <ResumePage /> },
       { path: "resume/target-role", element: <SelectTargetRolePage /> },
       { path: "resume/result", element: <ResumeResultPage /> },
-      // The newest assessed resume, or another assessed one by id: the same page either way
       { path: "skill-gap/:resumeId?", element: <SkillGapPage /> },
       { path: "roadmap", element: <RoadmapPage /> },
       { path: "jobs", element: <JobsPage /> },

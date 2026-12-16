@@ -16,8 +16,6 @@ function RadioGroup({
   )
 }
 
-// Circular on purpose (approved exception to the radius rule): a square radio reads as a checkbox.
-// Checked state is a filled emerald circle with a check, so colour is not the only signal.
 function RadioGroupItem({
   className,
   ...props

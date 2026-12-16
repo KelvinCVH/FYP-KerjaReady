@@ -1,6 +1,3 @@
--- Guidance agent runs (KR-97): one row for each run, with what it produced and what it used
-
--- agent_runs table: One run of the guidance agent for a resume and the candidate's target role
 CREATE TABLE IF NOT EXISTS agent_runs(
     run_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     candidate_id uuid NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,

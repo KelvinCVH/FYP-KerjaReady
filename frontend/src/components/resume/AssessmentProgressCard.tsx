@@ -8,24 +8,19 @@ import { useAssessmentStatus } from "@/hooks/useAssessmentStatus";
 import type { AssessmentState, AssessmentStatus, FailureReason } from "@/lib/resumeApi";
 import AssessmentSteps from "./AssessmentSteps";
 
-// After done: "loading" while the ratings are fetched, "failed" when that failed (Open Results Now shows), and
-// "reloading" while Open Results Now fetches them again
 export type ResultsLoad = "idle" | "loading" | "failed" | "reloading";
 
 type AssessmentProgressCardProps = {
   resumeId: number;
   fileName: string;
   initial: AssessmentState;
-  // Runs once when the assessment is done, to load and show the ratings
   onDone: () => void;
-  // Runs each time the status moves on, so the page can refresh the Past Assessments list
   onStatusChange?: (status: AssessmentStatus) => void;
   resultsLoad: ResultsLoad;
   onOpenResults: () => void;
   onUploadDifferent: () => void;
 };
 
-// What a failed run tells the candidate. Only "error" offers Try Again: the same file fails the same way otherwise.
 function failureText(reason: FailureReason | null, fileName: string) {
   if (reason === "not_pdf") {
     return `We couldn’t open ${fileName} as a PDF. Export your resume as a PDF from Word or Google Docs and upload it again.`;
@@ -36,7 +31,6 @@ function failureText(reason: FailureReason | null, fileName: string) {
   return `Something went wrong while assessing ${fileName}. Try again.`;
 }
 
-// Short text for screen readers when the stage changes. The card itself is not a live region.
 const ANNOUNCEMENTS: Partial<Record<AssessmentStatus, string>> = {
   uploaded: "Assessment starting.",
   reading: "Reading your resume.",
@@ -52,7 +46,6 @@ type OutcomeProps = {
   children: ReactNode;
 };
 
-// The icon tile layout for a finished run: failed, timed out, or complete when the ratings didn't load
 function Outcome({ tile, icon, heading, text, children }: OutcomeProps) {
   return (
     <div className="flex items-start gap-4">
@@ -66,7 +59,6 @@ function Outcome({ tile, icon, heading, text, children }: OutcomeProps) {
   );
 }
 
-// Progress of one resume's assessment, under the upload card (mockups 11 to 17)
 export default function AssessmentProgressCard({
   resumeId,
   fileName,
@@ -169,7 +161,6 @@ export default function AssessmentProgressCard({
     );
   }
 
-  // Read out on each change. A failure is read from its heading and text; the card itself is not a live region.
   const finished = status === "failed" || status === "timed_out";
   let announcement = ANNOUNCEMENTS[status] ?? null;
   if (loadError) announcement = loadError;

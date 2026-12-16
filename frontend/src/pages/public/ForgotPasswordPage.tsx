@@ -43,7 +43,6 @@ export default function ForgotPasswordPage() {
     const username = normaliseEmail(email);
     setPending(true);
     try {
-      // Cognito answers the same way for unknown emails, so this never reveals whether an account exists
       await resetPassword({ username });
       savePendingPasswordReset(username);
       navigate("/reset-password", { state: { email: username } });

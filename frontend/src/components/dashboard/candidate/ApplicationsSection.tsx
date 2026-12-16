@@ -109,7 +109,6 @@ export default function ApplicationsSection({ profile, resumes, applications }: 
 
     const account = dataOf(profile);
     const resumeList = dataOf(resumes);
-    // Left out until both are known, or if either fails, rather than guess
     let needs: Need[] = [];
     if (account && resumeList) {
       needs = [

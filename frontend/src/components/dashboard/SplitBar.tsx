@@ -2,16 +2,12 @@ import { cn } from "cn";
 import { CHART_TONE, type ChartPart } from "./chartTones";
 
 type SplitBarProps = {
-  // What the whole bar says, for screen readers
   label: string;
   parts: ChartPart[];
-  // Percent of the space to fill, for bars compared with each other. They start on a baseline, so only the data end
-  // is rounded; a bar that always fills its space has every part rounded.
   width?: number;
   className?: string;
 };
 
-// A bar split into parts by count. Parts at 0 are left out.
 export default function SplitBar({ label, parts, width, className }: SplitBarProps) {
   const shown = parts.filter((part) => part.value > 0);
   const onBaseline = width !== undefined;

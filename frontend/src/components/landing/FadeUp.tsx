@@ -7,8 +7,6 @@ type FadeUpProps = {
   className?: string;
 };
 
-// One-time entry animation for landing sections (DESIGN.md Section 12).
-// LazyMotion with domAnimation keeps the bundle small; domAnimation includes whileInView.
 export default function FadeUp({ children, className }: FadeUpProps) {
   const shouldReduceMotion = useReducedMotion();
 

@@ -11,13 +11,10 @@ export type SkillsProgress = { done: number; total: number };
 type RoadmapContextCardProps = {
   role: RoadmapRole;
   resume: RoadmapResume;
-  // Hidden while the roadmap is being written, because changing the role then would not change this run
   showChangeLink: boolean;
-  // How many of this roadmap's skills are marked done (KR-99). Only for a written roadmap with skills to mark.
   progress?: SkillsProgress;
 };
 
-// "Skills done", the count and a bar. The bar grows with a transform, which reduced motion makes instant.
 function SkillsDone({ done, total }: SkillsProgress) {
   const labelId = useId();
 
@@ -47,9 +44,6 @@ function SkillsDone({ done, total }: SkillsProgress) {
   );
 }
 
-// The target role and the resume the roadmap is written from, and once it is written, how many skills are done.
-// Phones stack the parts. With progress, it sits below the other two up to xl and becomes a third column from xl, as
-// in the KR-99 mockup.
 export default function RoadmapContextCard({ role, resume, showChangeLink, progress }: RoadmapContextCardProps) {
   const postings = role.posting_count;
 

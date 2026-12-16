@@ -32,16 +32,16 @@ def call(monkeypatch, database, resume_id=7):
 
 
 def retryable_once():
-    """A database where the conditional UPDATE matches the first time only, as Postgres would after the reset."""
     state = {"claimed": False}
 
     def answer(sql, params):
+        # The conditional update only matches before the first reset.
         if sql.startswith("UPDATE"):
             if state["claimed"]:
                 return []
             state["claimed"] = True
             return [{"resume_id": params["resume_id"]}]
-        return [{"resume_id": params["resume_id"]}]  # the owner check
+        return [{"resume_id": params["resume_id"]}]
 
     return FakeDatabase(answer)
 
@@ -62,7 +62,7 @@ def test_retry_resets_the_row_in_one_conditional_update(monkeypatch, lambda_clie
 
 
 def test_retry_update_restarts_the_stale_clock_and_clears_the_failure(monkeypatch, lambda_client):
-    # Without this, the retried row keeps its old timestamp and is reported as timed out on the next check
+    # Keeping the old timestamp would make the retry immediately time out.
     database = retryable_once()
     call(monkeypatch, database)
 
@@ -83,7 +83,7 @@ def test_retry_invokes_the_pipeline_in_the_background(monkeypatch, lambda_client
 
 
 def test_run_that_is_not_retryable_gives_409(monkeypatch, lambda_client):
-    # The UPDATE matches nothing (still running, done, or failed with not_pdf), but the resume is theirs
+    # The owner check still succeeds when the conditional update matches no rows.
     database = FakeDatabase(lambda sql, params: [] if sql.startswith("UPDATE") else [{"resume_id": 7}])
     status, body = call(monkeypatch, database)
 

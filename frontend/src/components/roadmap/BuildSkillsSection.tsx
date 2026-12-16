@@ -11,21 +11,15 @@ import SkillDetailsPanel from "./SkillDetailsPanel";
 
 type BuildSkillsSectionProps = {
   milestones: SkillMilestone[];
-  // Saves a done mark (useRoadmap's setSkillDone): resolves to the message to show when it fails, otherwise null
   onSetDone: (milestone: SkillMilestone, done: boolean) => Promise<string | null>;
 };
 
-// The panel counts as on screen while its top is above this distance from the bottom of the window
 const PANEL_VISIBLE_PX = 96;
 
-// "Skills 1–3 of 6", or "Skill 6 of 6" when one card fills the view
 function counterText({ first, last }: CarouselView, total: number) {
   return first === last ? `Skill ${first} of ${total}` : `Skills ${first}–${last} of ${total}`;
 }
 
-// The skills not evidenced in the resume, in demand order, with the details of the one selected below them. Above the
-// carousel: a failed done-mark save, then the reminder for skills marked done (KR-99).
-// The page keys it by run, so a new roadmap starts with no skill selected, no save error and the carousel at the start.
 export default function BuildSkillsSection({ milestones, onSetDone }: BuildSkillsSectionProps) {
   const baseId = useId();
   const headingId = `${baseId}-heading`;
@@ -36,15 +30,12 @@ export default function BuildSkillsSection({ milestones, onSetDone }: BuildSkill
   const total = milestones.length;
   const carousel = useSnapCarousel(total);
   const { view } = carousel;
-  // One card at most is selected, and none at first
   const [selected, setSelected] = useState<number | null>(null);
-  // Why the last done mark couldn't be saved; cleared by the next one
   const [saveError, setSaveError] = useState<string | null>(null);
   const doneNames = milestones
     .filter((milestone) => milestone.skill_id !== null && milestone.done)
     .map((milestone) => milestone.skill);
 
-  // Focus stays on the card's button (a disclosure). The panel is brought into view only when it is off screen.
   useEffect(() => {
     if (selected === null) return;
     const panel = document.getElementById(panelId);
@@ -58,7 +49,6 @@ export default function BuildSkillsSection({ milestones, onSetDone }: BuildSkill
     setSelected((current) => (current === index ? null : index));
   }
 
-  // Focus stays on the button; the change shows straight away and goes back if it can't be saved
   async function toggleDone(index: number) {
     const milestone = milestones[index];
     setSaveError(null);
@@ -66,7 +56,6 @@ export default function BuildSkillsSection({ milestones, onSetDone }: BuildSkill
     if (error) setSaveError(error);
   }
 
-  // Close returns focus to the button that opened the panel
   function close() {
     if (selected === null) return;
     const index = selected;

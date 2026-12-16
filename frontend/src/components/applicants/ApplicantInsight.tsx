@@ -2,33 +2,21 @@ import { Fragment, useId, useRef } from "react";
 import { CircleAlert, LoaderCircle, PenLine, RefreshCw } from "lucide-react";
 import InsightSkillLink from "@/components/applicants/InsightSkillLink";
 import LoadingButton from "@/components/LoadingButton";
-import { formatDate } from "@/lib/formatDate";
-import { insightSegments, modelName, type InsightSkill } from "@/lib/insightText";
+import { insightSegments, type InsightSkill } from "@/lib/insightText";
 import type { ApplicantInsight as Insight } from "@/lib/listingApi";
 
 type ApplicantInsightProps = {
   name: string;
   insight: Insight;
-  skillsMatchedAt: string | null;
   pending: boolean;
   error: string | null;
   onStart: () => Promise<boolean>;
   onSelectSkill: (skill: InsightSkill, button: HTMLButtonElement) => void;
 };
 
-function Separator() {
-  return (
-    <>
-      <span aria-hidden="true">{" · "}</span>
-      <span className="sr-only">, </span>
-    </>
-  );
-}
-
 export default function ApplicantInsight({
   name,
   insight,
-  skillsMatchedAt,
   pending,
   error,
   onStart,
@@ -78,41 +66,20 @@ export default function ApplicantInsight({
         className="mt-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       >
         {insight.status === "done" && (
-          <>
-            <p className="text-sm leading-relaxed">
-              {insight.sentences.map((sentence, index) => (
-                <Fragment key={index}>
-                  {index > 0 && " "}
-                  {insightSegments(sentence).map((segment, part) =>
-                    segment.skill ? (
-                      <InsightSkillLink key={part} text={segment.text} skill={segment.skill} onSelect={onSelectSkill} />
-                    ) : (
-                      <Fragment key={part}>{segment.text}</Fragment>
-                    ),
-                  )}
-                </Fragment>
-              ))}
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-              <span translate="no">
-                {modelName(insight.model_id)}
-                {insight.prompt_version && ` (${insight.prompt_version})`}
-              </span>
-              {insight.written_at && (
-                <>
-                  , <time dateTime={insight.written_at}>{formatDate(insight.written_at)}</time>
-                </>
-              )}
-              {skillsMatchedAt && (
-                <>
-                  <Separator />
-                  <span className="whitespace-nowrap">
-                    Skills matched <time dateTime={skillsMatchedAt}>{formatDate(skillsMatchedAt)}</time>
-                  </span>
-                </>
-              )}
-            </p>
-          </>
+          <p className="text-sm leading-relaxed">
+            {insight.sentences.map((sentence, index) => (
+              <Fragment key={index}>
+                {index > 0 && " "}
+                {insightSegments(sentence).map((segment, part) =>
+                  segment.skill ? (
+                    <InsightSkillLink key={part} text={segment.text} skill={segment.skill} onSelect={onSelectSkill} />
+                  ) : (
+                    <Fragment key={part}>{segment.text}</Fragment>
+                  ),
+                )}
+              </Fragment>
+            ))}
+          </p>
         )}
 
         {insight.status === "running" && (

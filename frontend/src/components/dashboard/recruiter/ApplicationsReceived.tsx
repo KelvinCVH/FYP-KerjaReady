@@ -16,7 +16,6 @@ type ApplicationsReceivedProps = {
   today: Date;
 };
 
-// The days named on the x axis: the first, the middle and the last
 const LABELLED_DAYS = [0, CHART_DAYS / 2, CHART_DAYS - 1];
 
 function ChartSkeleton() {
@@ -62,7 +61,6 @@ function ColumnChart({ listings, today }: { listings: ListingWithApplicants[]; t
           ))}
           <div className="absolute inset-0 grid grid-cols-14">
             {days.map(({ date, count }, index) => (
-              // The whole column takes the hover, so a day with none has a tooltip too
               <div
                 key={date.getTime()}
                 title={`${formatDayMonth(date)}: ${plural(count, "application", "applications")}`}

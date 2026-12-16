@@ -126,7 +126,6 @@ function ResetPasswordForm({ email }: { email: string }) {
       </p>
 
       <form noValidate onSubmit={handleSubmit} className="mt-8 space-y-6">
-        {/* Lets password managers save the new password against this account */}
         <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
 
         <FormField id="code" label="Reset Code" error={errors.code}>

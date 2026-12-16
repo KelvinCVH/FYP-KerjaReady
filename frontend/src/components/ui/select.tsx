@@ -3,8 +3,6 @@ import { cn } from "cn"
 import { Select as SelectPrimitive } from "radix-ui"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
-// Restyled to DESIGN.md: 44px trigger with the 8px control radius and the emerald focus ring; the menu is a 12px
-// overlay with a zinc-tinted shadow; options are at least 44px tall and the check is emerald. Light mode only.
 
 function Select({
   ...props
@@ -62,8 +60,6 @@ function SelectContent({
   sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
-  // Fixed text under the options, such as which items are listed. A listbox may only hold options, so it is hidden
-  // from screen readers: give the same text to the trigger with aria-describedby.
   footer?: React.ReactNode
 }) {
   return (
@@ -114,7 +110,6 @@ function SelectItem({
   description,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Item> & {
-  // A second line, such as a date. Kept out of ItemText, so typeahead and the trigger use only the main text.
   description?: React.ReactNode
 }) {
   return (

@@ -6,14 +6,12 @@ import type { EvidencedSkill, NotEvidencedSkill } from "@/lib/skillGapApi";
 import EvidencedSkillRow from "./EvidencedSkillRow";
 import NotEvidencedSkillRow from "./NotEvidencedSkillRow";
 
-// Rows shown before Show All
 const VISIBLE_ROWS = 8;
 
 const COPY = {
   not_evidenced: {
     heading: "Not Evidenced in Your Resume",
     helper: "If you have any of these skills, show them in your resume with what you built using them.",
-    // Used instead when at least one skill has an explanation to open
     helperExplained: "Select a skill to see why this role asks for it and how to show it.",
     empty: "Every skill for this role is evidenced in this resume.",
   },
@@ -29,8 +27,6 @@ type SkillColumnProps = { postingCount: number } & (
   | { kind: "evidenced"; skills: EvidencedSkill[] }
 );
 
-// One side of the skill gap, in demand order, with the first 8 rows and Show All for the rest.
-// The page remounts it for each resume, so Show All and open rows start closed again.
 export default function SkillColumn(props: SkillColumnProps) {
   const { kind, postingCount } = props;
   const [showAll, setShowAll] = useState(false);
@@ -66,7 +62,6 @@ export default function SkillColumn(props: SkillColumnProps) {
     <section aria-labelledby={headingId} className="overflow-hidden rounded-xl border bg-card">
       <div className="p-4">
         <h2 id={headingId} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xl font-semibold text-balance">
-          {/* DESIGN.md 5.2: zinc-700 CircleDashed for not evidenced, emerald-800 CircleCheck for evidenced */}
           <Icon
             aria-hidden="true"
             className={cn("size-5 shrink-0", kind === "evidenced" ? "text-emerald-800" : "text-zinc-700")}
@@ -84,7 +79,6 @@ export default function SkillColumn(props: SkillColumnProps) {
         <p className="border-t px-4 py-4 text-sm text-muted-foreground">{copy.empty}</p>
       ) : (
         <>
-          {/* Column titles for sighted users; every row also says what its numbers mean to screen readers */}
           <div
             aria-hidden="true"
             className="flex justify-between gap-4 border-y bg-background px-4 py-2 text-sm text-muted-foreground"

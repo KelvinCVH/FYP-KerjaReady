@@ -1,7 +1,4 @@
-"""
-Pre sign-up trigger: checks new email accounts and links Google sign-ins to verified accounts.
-Cognito shows errors raised here as "PreSignUp failed with error <message>"
-"""
+# Link Google sign-ins to verified accounts and validate new email sign-ups.
 import boto3
 cognito = boto3.client("cognito-idp")
 
@@ -51,7 +48,7 @@ def link_google_to_existing_account(event):
     existing_user = find_email_account(event["userPoolId"], email)
 
     if existing_user is None:
-        return # New Google user, complete registration makes them a candidate
+        return
 
     if (
         existing_user["UserStatus"] != "CONFIRMED"
@@ -75,7 +72,6 @@ def link_google_to_existing_account(event):
     print(f"Linked Google sign-in to existing user {existing_user['Username']}")
 
 def find_email_account(user_pool_id, email):
-    """Return the email and password for this email, or None"""
     response = cognito.list_users(UserPoolId=user_pool_id, Filter=f'email = "{email}"')
     for user in response["Users"]:
         if user["UserStatus"] != "EXTERNAL_PROVIDER":

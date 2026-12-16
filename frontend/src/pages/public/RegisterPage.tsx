@@ -37,7 +37,6 @@ function isAccountType(value: string | null): value is AccountType {
 export default function RegisterPage() {
   usePageTitle("Create Account | KerjaReady");
 
-  // Landing page calls to action preselect a type with ?role=
   const [searchParams] = useSearchParams();
   const role = searchParams.get("role");
   const [accountType, setAccountType] = useState<AccountType>(

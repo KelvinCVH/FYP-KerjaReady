@@ -40,7 +40,8 @@ def test_rows_carry_the_reported_status_and_failure_reason(monkeypatch):
     assert [row["resume_id"] for row in body["resumes"]] == [9, 4]
     assert body["resumes"][1] == rows[1]
     sql, _ = database.queries[0]
-    assert "THEN 'timed_out'" in sql  # stalled runs are reported as timed_out, as on the status route
+    # Report stalled runs as timed out, matching the status route.
+    assert "THEN 'timed_out'" in sql
 
 
 def test_recruiter_cannot_list_candidate_resumes(monkeypatch):

@@ -2,7 +2,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { profileCard } from "./styles";
 
 type ProfileSkeletonProps = {
-  // Candidates also get the Target Role card; recruiters get a Company Name row instead
   accountType: "candidate" | "recruiter";
 };
 
@@ -11,7 +10,6 @@ const VALUE_WIDTHS = {
   recruiter: ["w-56", "w-64", "w-48", "w-28"],
 };
 
-// Same shapes as the cards it stands in for (DESIGN.md 9.3)
 export default function ProfileSkeleton({ accountType }: ProfileSkeletonProps) {
   return (
     <div aria-busy="true">

@@ -1,7 +1,4 @@
-"""Tests for the skill embedding model. Run: python -m pytest backend/functions/assess-resume
-
-The real-model test runs only when the built folder is at skill_embedding/ (or SKILL_EMBEDDING_DIR).
-"""
+# Run the real-model test only when a built embedding model is available.
 
 import json
 import os
@@ -18,7 +15,7 @@ REAL_MODEL_DIR = Path(os.environ.get("SKILL_EMBEDDING_DIR", Path(__file__).resol
 
 
 class FakeTokenizer:
-    """One token per word: the id is the word length. Pads to the longest text in the batch."""
+    # Use word lengths as token IDs and pad all inputs to the same length.
 
     def enable_truncation(self, max_length):
         pass
@@ -37,7 +34,7 @@ class FakeTokenizer:
 
 
 class FakeSession:
-    """Embeds a text as (number of words, total word length, 1); pooled or as token vectors."""
+    # Encode the word count and character count as the fake sentence vector.
 
     def __init__(self, path, providers, pooled=True):
         self.pooled = pooled
@@ -57,7 +54,7 @@ class FakeSession:
         if self.pooled:
             return [pooled]
         tokens = np.zeros((len(pooled), mask.shape[1], 3), dtype=np.float32)
-        tokens[:, 0] = pooled  # [CLS] position
+        tokens[:, 0] = pooled  # Populate the CLS token position.
         return [tokens]
 
 
@@ -110,7 +107,8 @@ def test_loads_skill_vectors_and_rejects_a_mismatch(tmp_path, fakes):
     fakes()
     model = SkillEmbeddingModel(make_folder(tmp_path, ["Python", "SQL"], np.eye(3)[:2]))
     assert model.skill_names == ["Python", "SQL"] and model.skill_vectors.shape == (2, 3)
-    make_folder(tmp_path, ["Python", "SQL"], np.eye(3))  # three vectors for two names
+    # Use three vectors for two names to trigger a shape mismatch.
+    make_folder(tmp_path, ["Python", "SQL"], np.eye(3))
     with pytest.raises(ValueError):
         SkillEmbeddingModel(tmp_path)
 

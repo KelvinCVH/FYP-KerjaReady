@@ -1,22 +1,4 @@
-"""
-GET /candidate/roadmap: the learning roadmap for the candidate's latest assessed resume and target role (KR-98).
-
-Always 200, with:
-- resume: the latest resume whose assessment finished (resume_id, file_name, assessed_at), or null
-- target_role: role_id, title and posting_count, or null when the candidate hasn't chosen one
-- run: the newest roadmap run for that resume and role (run_id, status, created_at, finished_at), or null when there
-  has never been one. status is running, done or failed; a run stuck at running is reported as failed
-  (kerjaready_shared/roadmap_runs.py)
-- roadmap: the agent's output when run.status is done, else null
-
-The saved output is the agent's own (roadmap_task.py). This route adds what comes from the database when the page
-loads, so it never has to come from the model:
-- each resume step: level, level_label and next_label from the resume's ratings and the rubric
-- each skill milestone: postings and role_postings (how many of the role's postings ask for the skill), why_it_matters
-  (the stored KR-100 explanation, as on the Skill Gap page, or null), learn_after (the other milestones its
-  learning_order names, as one phrase, or null), skill_id (null when the skill has left the role profile) and done
-  (whether the candidate has marked the skill done, KR-99; false when skill_id is null)
-"""
+# Enrich the latest resume's roadmap with current ratings and target-role data.
 
 import json
 import re
@@ -26,14 +8,12 @@ from kerjaready_shared.api_handler import api_handler
 from kerjaready_shared.data_api import run_query
 from kerjaready_shared.rubric import RUBRIC
 
-# The four levels only
 RATINGS = """
 SELECT a1_rating, a2_rating, a3_rating, b2_rating
 FROM resume_ratings
 WHERE resume_id = :resume_id
 """
-# The role profile, with whether the candidate has marked each skill done (KR-99). Done marks belong to the candidate
-# and the skill, so they carry over from earlier roadmaps.
+# Load skill completion from the candidate's saved marks across roadmaps.
 ROLE_SKILLS = """
 SELECT s.skill_id, s.name, CAST(rq.demand_share AS double precision) AS demand_share, rq.why_it_matters,
        ds.skill_id IS NOT NULL AS done
@@ -46,12 +26,11 @@ TOP_LEVEL = 3
 
 
 def mentions(text, skill):
-    """Whether text names the skill as a whole word, so that Go does not match Google."""
+    # Match whole skill names so Go does not match Google.
     return re.search(rf"(?<!\w){re.escape(skill)}(?!\w)", text, re.IGNORECASE) is not None
 
 
 def joined(names):
-    """["A"] -> "A", ["A", "B"] -> "A and B", ["A", "B", "C"] -> "A, B and C"."""
     if len(names) < 2:
         return names[0] if names else None
     return ", ".join(names[:-1]) + " and " + names[-1]
@@ -65,7 +44,7 @@ def resume_steps(steps, resume_id):
     for step in steps:
         column, labels = criteria.get(step["criterion"].casefold(), (None, None))
         level = ratings.get(column) if column else None
-        # A step the rubric or the ratings can't place is left out rather than shown without its levels
+        # Skip steps without a usable level or with the top level already reached.
         if level is None or level >= TOP_LEVEL:
             continue
         result.append({**step, "level": level, "level_label": labels[level], "next_label": labels[level + 1]})

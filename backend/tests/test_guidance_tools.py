@@ -29,7 +29,7 @@ SOURCE_ROWS = [
     {"skill_id": 1, "posting_id": 902, "line": "TensorFlow or PyTorch.", "job_title": "ML Engineer",
      "posted_month": "2025-11"},
 ]
-# Columns that hold resume text, links or personal details: no tool may read them
+# Tools must never read columns that contain candidate data.
 PRIVATE_COLUMNS = ["extracted_text", "evidence_excerpt", "file_name", "a1_work_link", "b2_errors", "email", "full_name"]
 
 
@@ -103,7 +103,7 @@ def test_tools_are_bound_to_the_run_and_take_no_ids(tools):
     _, get_ratings, get_gap, get_context = tools
     for tool in (get_ratings, get_gap):
         assert tool.tool_spec["inputSchema"]["json"].get("properties", {}) == {}
-    # Market context takes only skill names: the role comes from the run
+    # The run supplies the role for market context.
     assert list(get_context.tool_spec["inputSchema"]["json"]["properties"]) == ["skills"]
 
 
@@ -129,9 +129,8 @@ def test_market_context_gives_explanations_and_posting_lines_for_the_roles_skill
             {"posting_id": 902, "line": "TensorFlow or PyTorch.", "job_title": "ML Engineer", "posted": "2025-11"},
         ],
     }
-    # A skill with no explanation yet still comes back, with nulls and no lines
     assert csharp["why_it_matters"] is None and csharp["posting_lines"] == []
-    # Names outside the role profile are reported, not looked up
+    # Only skills in the role profile trigger a lookup.
     assert context["not_in_role_profile"] == ["Kubernetes"]
     assert all(params == {"role_id": 4} for _, params in fake.queries)
 

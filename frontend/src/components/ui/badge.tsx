@@ -3,7 +3,6 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 
-// Colours follow DESIGN.md Section 5.2. Pair every badge with an icon and a text label.
 const badgeVariants = cva(
   "inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-0.5 text-sm font-medium [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0",
   {
@@ -14,7 +13,6 @@ const badgeVariants = cva(
         rejected: "bg-zinc-200 text-zinc-800",
         warning: "bg-amber-50 text-amber-800",
         error: "bg-red-50 text-red-700",
-        // Still running: white with a border, so it keeps its shape on a zinc-100 row. The icon spins.
         progress: "border bg-card text-zinc-700 [&>svg]:motion-safe:animate-spin",
       },
     },

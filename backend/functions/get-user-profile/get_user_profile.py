@@ -1,5 +1,3 @@
-"""GET /candidate/profile and GET /recruiter/profile: the signed-in user's own account."""
-
 from kerjaready_shared.api_handler import api_handler
 from kerjaready_shared.data_api import run_query
 

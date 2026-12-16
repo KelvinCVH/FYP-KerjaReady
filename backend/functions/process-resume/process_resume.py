@@ -1,18 +1,4 @@
-"""
-Rate an uploaded resume in the background. Two ways in:
-- S3 starts this function for each new PDF under resumes/ (status uploading).
-- retry-resume-assessment invokes it with {"resume_id": ...} (status uploaded).
-
-1. Claim the resume with one conditional UPDATE: -> reading. A repeated event finds nothing to claim.
-2. kerjaready-assess-resume reads the PDF. The text is saved on the resume row. -> rating
-3. kerjaready-assess-resume rates the text and finds the skills it evidences. The ratings are saved in
-   resume_ratings and the skills in resume_skills. -> done
-Any failure -> failed, with failure_reason not_pdf, no_text or error. Errors are logged and never re-raised:
-the async invoke must not retry the run. The candidate retries it with the Retry button.
-
-{"match_skills": <resume_id>} matches the skills of an assessed resume again, without changing its status or
-ratings (scripts/rematch_resume_skills.py). Its errors are raised, so the caller sees them.
-"""
+# Claim an S3 upload or retry once, then assess the resume in the background.
 
 import json
 import os
@@ -33,8 +19,7 @@ from kerjaready_shared.resume_status import (
     set_status,
 )
 
-# A first call can take about a minute while the assessment container starts. The wait stays below this
-# function's 110 s timeout. Never retry the call: a retry would start a second container and rate the resume twice.
+# Allow for the container cold start within the worker timeout and avoid duplicate invocations.
 LAMBDA_CONFIG = Config(read_timeout=100, retries={"total_max_attempts": 1})
 
 _lambda = None
@@ -48,7 +33,7 @@ def _client():
 
 
 def _parameters(**values):
-    """Data API parameters; None becomes SQL NULL."""
+    # Send Python None as SQL NULL through the Data API.
     def value(item):
         if item is None:
             return {"isNull": True}
@@ -60,7 +45,6 @@ def _parameters(**values):
 
 
 def assess(payload):
-    """Call kerjaready-assess-resume and return its answer."""
     response = _client().invoke(
         FunctionName=os.environ["ASSESS_FUNCTION_NAME"],
         Payload=json.dumps(payload).encode("utf-8"),
@@ -73,7 +57,7 @@ def assess(payload):
 
 
 def save_ratings(resume_id, ratings):
-    """Insert or replace, so a retried run never leaves two results."""
+    # Upsert ratings so retries do not create duplicates.
     run_query(
         "INSERT INTO resume_ratings "
         "(resume_id, a1_rating, a2_rating, a3_rating, b2_rating, a1_work_link, b2_errors, model_version) "
@@ -96,7 +80,7 @@ def save_ratings(resume_id, ratings):
 
 
 def save_resume_skills(resume_id, skills):
-    """Replace the resume's skills. Skill names become skill ids inside the INSERT; returns how many were saved."""
+    # Resolve skill names to IDs when replacing the saved skills.
     run_query("DELETE FROM resume_skills WHERE resume_id = :resume_id", _parameters(resume_id=resume_id))
     if not skills:
         return 0
@@ -109,13 +93,13 @@ def save_resume_skills(resume_id, skills):
         _parameters(resume_id=resume_id, skills=json.dumps(skills)),
     )
     if len(saved) < len(skills):
-        # A skill name missing from the skills table: the vocabulary in the container and the database differ
+        # A missing skill ID means the deployed vocabulary and database disagree.
         print(json.dumps({"resume_id": resume_id, "skills_not_saved": len(skills) - len(saved)}))
     return len(saved)
 
 
 def match_skills_again(resume_id):
-    """Match the skills of an assessed resume again. Status and ratings stay as they are."""
+    # Refresh skill evidence without changing the assessment status or ratings.
     rows = run_query(
         f"SELECT extracted_text FROM resumes WHERE resume_id = :resume_id AND status = '{DONE}'",
         _parameters(resume_id=resume_id),
@@ -137,7 +121,6 @@ def match_skills_again(resume_id):
 
 
 def claim_upload(key):
-    """S3 path: claim the row whose file just arrived. Returns the resume id, or None."""
     rows = run_query(
         f"UPDATE resumes SET status = '{READING}', status_updated_at = NOW() "
         f"WHERE s3_key = :s3_key AND status = '{UPLOADING}' RETURNING resume_id",
@@ -147,7 +130,6 @@ def claim_upload(key):
 
 
 def claim_retry(resume_id):
-    """Retry path: claim the row the Retry button reset. Returns its S3 key, or None."""
     rows = run_query(
         f"UPDATE resumes SET status = '{READING}', status_updated_at = NOW() "
         f"WHERE resume_id = :resume_id AND status = '{UPLOADED}' RETURNING s3_key",
@@ -157,7 +139,7 @@ def claim_retry(resume_id):
 
 
 def run(resume_id, bucket, key):
-    """Read, then rate. Every failure is saved on the row and never re-raised."""
+    # Record failures on the resume without re-raising them for an automatic retry.
     try:
         extracted = assess({"action": "extract", "bucket": bucket, "key": key})
         if extracted.get("error"):

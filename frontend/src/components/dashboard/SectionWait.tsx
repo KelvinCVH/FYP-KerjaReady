@@ -4,15 +4,11 @@ import { Button } from "@/components/ui/button";
 import { retryFailed, type Loaded } from "@/lib/loaded";
 
 type SectionWaitProps = {
-  // What the section shows, for screen readers: "Couldn’t load your skill gap"
   name: string;
-  // The routes the section needs
   inputs: Loaded<unknown>[];
   skeleton: ReactNode;
 };
 
-// In place of a section's content until its routes have answered: its skeleton, or Couldn’t load with Try Again once
-// one fails. The page announces that once, rather than every section at the same time. A 503 means the database is still waking up, which the API's own message says.
 export default function SectionWait({ name, inputs, skeleton }: SectionWaitProps) {
   let failure: { httpStatus: number; message: string } | null = null;
   for (const { state } of inputs) if (failure === null && state.status === "error") failure = state;
