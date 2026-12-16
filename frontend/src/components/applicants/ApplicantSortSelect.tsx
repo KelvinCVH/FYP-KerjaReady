@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DATE_APPLIED, MATCH_SCORE, readApplicantSort, type ApplicantSort } from "@/lib/applicantSort";
+import { APPLICANT_SORT_OPTIONS, readApplicantSort, type ApplicantSort } from "@/lib/applicantSort";
 
 type ApplicantSortSelectProps = {
   sort: ApplicantSort;
@@ -22,8 +22,11 @@ export default function ApplicantSortSelect({ sort, onSortChange }: ApplicantSor
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={DATE_APPLIED}>Date Applied</SelectItem>
-          <SelectItem value={MATCH_SCORE}>Match Score</SelectItem>
+          {Object.entries(APPLICANT_SORT_OPTIONS).map(([value, { label }]) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
     </div>
