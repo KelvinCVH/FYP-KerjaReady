@@ -29,7 +29,6 @@ function DialogClose({
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
-// zinc-900 at 50%, never pure black (DESIGN.md 8)
 function DialogOverlay({
   className,
   ...props
@@ -46,8 +45,6 @@ function DialogOverlay({
   )
 }
 
-// 12px container radius, white surface with a border and a zinc-tinted shadow (DESIGN.md 8).
-// The close button is 44px (DESIGN.md 9.1 touch target) and can be disabled while a request runs.
 function DialogContent({
   className,
   children,
@@ -88,7 +85,6 @@ function DialogContent({
   )
 }
 
-// Right padding keeps the title clear of the close button
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -99,7 +95,6 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-// Full-width white footer under a divider, actions on the right
 function DialogFooter({
   className,
   showCloseButton = false,
@@ -127,7 +122,6 @@ function DialogFooter({
   )
 }
 
-// Section heading size (DESIGN.md 6)
 function DialogTitle({
   className,
   ...props

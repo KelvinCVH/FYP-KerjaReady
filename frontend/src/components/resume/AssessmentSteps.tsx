@@ -9,13 +9,11 @@ const STEPS = [
   { label: "Done", description: "Your ratings appear on this page." },
 ];
 
-// The step in progress for each running status. done is past the last step, so every step is ticked.
 const ACTIVE_STEP: Partial<Record<AssessmentStatus, number>> = { uploaded: 1, reading: 1, rating: 2, done: 4 };
 
 type StepState = "done" | "active" | "waiting";
 
 function StepMarker({ state }: { state: StepState }) {
-  // Icons rather than drawn circles: DESIGN.md keeps round shapes for avatars
   if (state === "done") return <CircleCheck aria-hidden="true" className="size-7 fill-primary text-primary-foreground" />;
   if (state === "waiting") return <Circle aria-hidden="true" className="size-7 text-input" />;
   return (
@@ -26,7 +24,6 @@ function StepMarker({ state }: { state: StepState }) {
   );
 }
 
-// The four stages, with the one in progress marked. "Starting…" while the run has not begun reading.
 export default function AssessmentSteps({ status }: { status: AssessmentStatus }) {
   const active = ACTIVE_STEP[status] ?? 0;
   const activeText = status === "uploaded" ? "Starting…" : "In progress";
@@ -43,7 +40,6 @@ export default function AssessmentSteps({ status }: { status: AssessmentStatus }
             className={cn("relative flex gap-4", !isLast && "pb-5")}
           >
             {!isLast && (
-              // Connector to the next step: emerald once that step has been reached
               <span
                 aria-hidden="true"
                 className={cn("absolute top-7 bottom-0 left-[13px] w-0.5", index < active ? "bg-primary" : "bg-border")}

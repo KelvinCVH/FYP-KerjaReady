@@ -5,15 +5,12 @@ import { formatFileSize } from "@/lib/resumeFile";
 
 type SelectedResumeFileProps = {
   name: string;
-  // In bytes. Unknown for a resume uploaded before the page loaded, which shows only "Uploaded".
   size?: number;
   uploaded: boolean;
-  // Opens the file picker. Change File is hidden once the resume is uploaded.
   onChange?: () => void;
   changeDisabled?: boolean;
 };
 
-// The chosen PDF's name and size, with Change File to pick another one
 export default function SelectedResumeFile({ name, size, uploaded, onChange, changeDisabled }: SelectedResumeFileProps) {
   const sizeText = size === undefined ? null : formatFileSize(size);
   const caption = uploaded ? [sizeText, "Uploaded"].filter(Boolean).join(" · ") : sizeText;

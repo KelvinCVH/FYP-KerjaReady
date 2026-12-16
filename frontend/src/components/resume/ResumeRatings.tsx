@@ -4,7 +4,6 @@ import { RUBRIC, RUBRIC_SECTIONS, type RubricCriterion } from "@/lib/rubric";
 import CriterionCard from "./CriterionCard";
 import { LanguageErrorList, WorkLinkEvidence } from "./CriterionEvidence";
 
-// What the checker found for a criterion, if anything
 function evidenceFor(criterion: RubricCriterion, ratings: Ratings) {
   if (criterion.key === "a1" && ratings.a1_work_link) return <WorkLinkEvidence link={ratings.a1_work_link} />;
   if (criterion.key === "b2" && ratings.b2_errors.length > 0) {
@@ -13,7 +12,6 @@ function evidenceFor(criterion: RubricCriterion, ratings: Ratings) {
   return null;
 }
 
-// Every criterion's level against rubric v1.0, by section. No overall score: each criterion stands alone.
 export default function ResumeRatings({ ratings }: { ratings: Ratings }) {
   return (
     <div className="min-w-0">

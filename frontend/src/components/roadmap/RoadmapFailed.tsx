@@ -7,13 +7,11 @@ import { focusedHeading } from "./styles";
 
 type RoadmapFailedProps = {
   headingRef: Ref<HTMLHeadingElement>;
-  // Why the last Try Again (or the first start) failed, from the API; null when the run itself failed
   error: string | null;
   starting: boolean;
   onRetry: () => void;
 };
 
-// The run failed, timed out, or could not start
 export default function RoadmapFailed({ headingRef, error, starting, onRetry }: RoadmapFailedProps) {
   return (
     <div className={`${profileCard} flex items-start gap-4`}>

@@ -21,20 +21,15 @@ const MATCHING_NOTE =
   "A skill that is not evidenced is one this resume does not show, not one you lack.";
 const LATEST_PATH = "/candidate/skill-gap";
 
-// The resume in the URL: null for the newest assessed one, false when it is not a whole number
 function parseResumeId(param: string | undefined) {
   if (param === undefined) return null;
   return /^\d+$/.test(param) ? Number(param) : false;
 }
 
-// A 503 means the database is waking up, which the API's own message says; anything else gets the page's message
 function failureMessage(httpStatus: number, message: string) {
   return httpStatus === 503 ? message : LOAD_FAILED;
 }
 
-// The target role's skills, split by whether the candidate's resume evidences them (KR-94).
-// /candidate/skill-gap compares the newest assessed resume; /candidate/skill-gap/<id> compares that one.
-// The target role is the one saved on Profile; this page only shows it.
 export default function SkillGapPage() {
   usePageTitle("Skill Gap | KerjaReady");
 
@@ -42,23 +37,18 @@ export default function SkillGapPage() {
   const navigate = useNavigate();
   const urlId = parseResumeId(param);
   const { state: list, retry: retryList } = useApiData(listResumes);
-  // Only assessed resumes have matched skills. The API lists newest first.
   const assessed = list.status === "ready" ? list.data.filter((resume) => resume.status === "done") : null;
 
-  // The resume compared: the one in the URL, or the newest assessed one once the list is in.
-  // With an id, the list and the skill gap load at the same time.
   let selectedId: number | null = null;
   if (typeof urlId === "number") selectedId = urlId;
   else if (urlId === null && assessed) selectedId = assessed[0]?.resume_id ?? null;
   const { state: gap, lastRole, retry: retryGap } = useSkillGap(selectedId);
 
-  // The first resume shown, and whether the candidate has switched since, so only a switch is announced
   const [firstId, setFirstId] = useState<number | null>(null);
   const [switched, setSwitched] = useState(false);
   if (firstId === null && selectedId !== null) setFirstId(selectedId);
   if (!switched && firstId !== null && selectedId !== null && selectedId !== firstId) setSwitched(true);
 
-  // While a switch loads or fails, the context card stays with the role from the last result
   const keepCard = assessed !== null && selectedId !== null && lastRole !== null;
   const loadingAll =
     urlId !== false &&
@@ -73,7 +63,6 @@ export default function SkillGapPage() {
     announcement = `Showing the skill gap for ${shown ? shown.file_name : "an earlier resume"}.`;
   }
 
-  // Try Again runs only the requests that failed
   function retryFailed() {
     if (list.status === "error") retryList();
     if (gap.status === "error") retryGap();
@@ -112,7 +101,6 @@ export default function SkillGapPage() {
     }
     if (loadingAll || assessed === null) return <SkillGapSkeleton />;
 
-    // No assessed resume to compare: the skill gap API isn't called
     if (selectedId === null) {
       return (
         <SkillGapEmptyState
@@ -146,7 +134,6 @@ export default function SkillGapPage() {
       );
     }
 
-    // From here on there is a role: this result's, or the last one's while a switch loads or has failed
     const result = gap.status === "ready" ? gap.data : null;
     const role = result?.target_role ?? lastRole;
     if (!role) return <SkillGapSkeleton />;
@@ -169,7 +156,6 @@ export default function SkillGapPage() {
     );
   }
 
-  // result is null while a switch loads or after it failed
   function renderColumns(result: SkillGap | null, title: string, postingCount: number) {
     if (result && result.evidenced.length + result.not_evidenced.length === 0) {
       return (
@@ -183,7 +169,6 @@ export default function SkillGapPage() {
 
     let columns;
     if (result) {
-      // Keyed by resume, so Show All and open rows start closed for each resume
       columns = (
         <div key={result.resume_id} className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
           <SkillColumn kind="not_evidenced" skills={result.not_evidenced} postingCount={postingCount} />
@@ -191,7 +176,6 @@ export default function SkillGapPage() {
         </div>
       );
     } else if (gap.status === "error") {
-      // A failed switch: the selector above still works
       columns = (
         <ProfileLoadError status={gap.httpStatus} message={failureMessage(gap.httpStatus, gap.message)} onRetry={retryGap} />
       );

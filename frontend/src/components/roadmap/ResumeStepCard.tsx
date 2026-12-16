@@ -4,7 +4,6 @@ import type { ResumeStep } from "@/lib/roadmapApi";
 import HighlightedLine from "./HighlightedLine";
 import { minorHeading } from "./styles";
 
-// One low-rated assessment criterion: its level now and next, how to reach the next level, and an example line
 export default function ResumeStepCard({ step }: { step: ResumeStep }) {
   return (
     <div className={`${profileCard} flex flex-col break-words`}>

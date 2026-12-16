@@ -1,7 +1,5 @@
 import { Link } from "react-router";
 
-// The inline "Change on Profile" link under a target role, for a card on a white surface.
-// The ::before box makes the touch target 44px tall without changing the line.
 export default function ChangeOnProfileLink() {
   return (
     <Link

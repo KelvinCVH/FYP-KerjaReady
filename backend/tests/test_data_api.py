@@ -13,7 +13,6 @@ PARAMETERS = [{"name": "user_id", "value": {"stringValue": "11111111-1111-1111-1
 
 @pytest.fixture
 def rds_data(monkeypatch):
-    """A stubbed rds-data client in place of the real one. Nothing reaches AWS."""
     monkeypatch.setenv("CLUSTER_ARN", CLUSTER_ARN)
     monkeypatch.setenv("SECRET_ARN", SECRET_ARN)
     monkeypatch.setenv("DATABASE_NAME", "kerjaready")
@@ -29,7 +28,7 @@ def rds_data(monkeypatch):
 
 
 def test_execute_statement_parameters_match_the_api(rds_data):
-    # botocore validates the call against the real rds-data model, so an unknown parameter fails here
+    # Botocore validates parameters against the RDS Data API model.
     rds_data.add_response(
         "execute_statement",
         {"formattedRecords": '[{"email": "nurul.aina@example.com"}]'},
@@ -60,6 +59,5 @@ def test_database_still_resuming_raises_database_starting(rds_data, monkeypatch)
     with pytest.raises(DatabaseStarting):
         run_query(SQL, PARAMETERS)
 
-    # Every attempt was used, with a wait between each one
     rds_data.assert_no_pending_responses()
     assert sleeps == [data_api.WAIT_SECONDS] * (data_api.ATTEMPTS - 1)

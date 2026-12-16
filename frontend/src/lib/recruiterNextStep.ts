@@ -4,7 +4,6 @@ import { formatDate } from "./formatDate";
 import type { ListingSummary, ListingWithApplicants } from "./listingApi";
 import { notReady, type NextStepState } from "./nextStep";
 
-// The recruiter's Next Step: the first rule that applies (KR-240)
 export function recruiterNextStep(
   listings: ApiDataState<ListingSummary[]>,
   applications: ApiDataState<ListingWithApplicants[]>,

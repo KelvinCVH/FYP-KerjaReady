@@ -20,7 +20,6 @@ export type Status = {
   label: string;
 };
 
-// DESIGN.md Section 5.2: colour is never the only signal, so every status has an icon and a label
 export const STATUS = {
   evidenced: { variant: "success", icon: CircleCheck, label: "Evidenced" },
   notEvidenced: { variant: "neutral", icon: CircleDashed, label: "Not evidenced" },
@@ -39,13 +38,11 @@ export const APPLICATION_STATUS: Record<ApplicationStatus, Status> = {
 
 const inProgress: Status ={ variant: "progress", icon: LoaderCircle, label: "In progress" };
 
-// Where a resume assessment got to, for the Past Assessments list. "Failed" is about processing, not a rating.
 export const ASSESSMENT_STATUS: Record<AssessmentStatus, Status> = {
   uploaded: inProgress,
   reading: inProgress,
   rating: inProgress,
   done: { variant: "success", icon: CircleCheck, label: "Assessed" },
   failed: { variant: "error", icon: CircleAlert, label: "Failed" },
-  // Clock, as on the timed-out progress card
   timed_out: { variant: "warning", icon: Clock, label: "Timed out" },
 };

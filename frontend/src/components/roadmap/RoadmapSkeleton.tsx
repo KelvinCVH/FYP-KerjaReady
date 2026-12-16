@@ -5,13 +5,10 @@ import StepMarker from "./StepMarker";
 import { skillCardWidth } from "./styles";
 
 type RoadmapSkeletonProps = {
-  // Include the context card, for the first load. The writing state shows the real one above.
   withContext?: boolean;
-  // No pulse, for the writing state, where the bar already shows progress
   still?: boolean;
 };
 
-// Placeholders in the shape of the roadmap: 2 resume step cards, then the skills timeline and cards
 export default function RoadmapSkeleton({ withContext = false, still = false }: RoadmapSkeletonProps) {
   function bone(className: string) {
     return <Skeleton className={cn(className, still && "animate-none")} />;
@@ -52,7 +49,6 @@ export default function RoadmapSkeleton({ withContext = false, still = false }: 
       </div>
 
       {bone("mt-10 h-6 w-44")}
-      {/* contain-inline-size: as in SkillCarousel, the cards mustn't widen the page */}
       <div className="mt-5 flex gap-4 overflow-hidden contain-inline-size">
         {[0, 1, 2].map((card) => (
           <div key={card} className={`${skillCardWidth} shrink-0`}>

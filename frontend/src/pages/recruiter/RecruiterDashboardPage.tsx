@@ -18,11 +18,9 @@ import { recruiterNextStep } from "@/lib/recruiterNextStep";
 
 const SUMMARY = "Your listings and applicants at a glance.";
 
-// Everything a recruiter can do, how their listings and applicants stand, and what to do next (KR-240). Read-only.
 export default function RecruiterDashboardPage() {
   usePageTitle("Dashboard | KerjaReady");
 
-  // Read once, so every count of days ends on the same one
   const [today] = useState(() => new Date());
   const profile = useApiData(getRecruiterProfile);
   const listings = useApiData(getListings);

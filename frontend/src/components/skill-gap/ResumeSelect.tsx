@@ -5,18 +5,14 @@ import { formatDate } from "@/lib/formatDate";
 import type { ResumeSummary } from "@/lib/resumeApi";
 
 type ResumeSelectProps = {
-  // Assessed resumes only, newest first
   resumes: ResumeSummary[];
-  // The resume shown. It may be missing from resumes when it is older than the ones listed.
   value: number;
   onChange: (resumeId: number) => void;
-  // The visible "Resume" label
   labelId: string;
 };
 
 const ONLY_ASSESSED = "Only assessed resumes are listed.";
 
-// Picks which assessed resume the skill gap is for (mockup KR-94 resume menu)
 export default function ResumeSelect({ resumes, value, onChange, labelId }: ResumeSelectProps) {
   const triggerId = useId();
   const noteId = useId();
@@ -25,7 +21,6 @@ export default function ResumeSelect({ resumes, value, onChange, labelId }: Resu
   return (
     <>
       <Select value={String(value)} onValueChange={(next) => onChange(Number(next))}>
-        {/* Named by the label and its own text, so the chosen resume is read with "Resume" */}
         <SelectTrigger id={triggerId} aria-labelledby={`${labelId} ${triggerId}`} aria-describedby={noteId}>
           <SelectValue>
             <FileText aria-hidden="true" className="text-primary" />

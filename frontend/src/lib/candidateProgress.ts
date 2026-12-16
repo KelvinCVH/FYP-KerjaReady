@@ -11,17 +11,13 @@ import type { SkillGap } from "./skillGapApi";
 
 export type CandidateInputs = {
   profile: ApiDataState<CandidateProfile>;
-  // The newest resume, whatever its status
   latest: ApiDataState<ResumeAssessment | null>;
-  // Every resume, newest first
   resumes: ApiDataState<ResumeSummary[]>;
-  // Only for step 3's detail line. Loading until there is an assessed resume.
   skillGap: ApiDataState<SkillGap>;
   roadmap: ApiDataState<RoadmapResponse>;
   applications: ApiDataState<CandidateApplication[]>;
 };
 
-// The step on Your Progress a rule points at, or null for none
 export type CandidateNextStep = NextStep & { step: number | null };
 
 export type StepStatus = "done" | "next" | "todo" | "loading" | "error";
@@ -31,7 +27,6 @@ export type ProgressStep = { number: number; title: string; status: StepStatus; 
 export type CandidateProgress = {
   next: NextStepState<CandidateNextStep>;
   steps: ProgressStep[];
-  // How many steps are done: known only once every step is
   done: { status: "loading" } | { status: "error" } | { status: "ready"; count: number };
 };
 
@@ -41,7 +36,6 @@ const ROADMAP = "/candidate/roadmap";
 const JOBS = "/candidate/jobs";
 const APPLICATIONS = "/candidate/applications";
 
-// The newest resume with a finished assessment: the one the Skill Gap page compares
 export function latestAssessed(resumes: ResumeSummary[]) {
   return resumes.find((resume) => resume.status === "done") ?? null;
 }
@@ -50,7 +44,6 @@ function ready(next: CandidateNextStep): NextStepState<CandidateNextStep> {
   return { status: "ready", next };
 }
 
-// The first rule that applies
 function nextStep({ profile, latest, roadmap, applications }: CandidateInputs): NextStepState<CandidateNextStep> {
   if (profile.status !== "ready") return notReady(profile);
   const role = profile.data.target_role?.title;
@@ -148,7 +141,6 @@ function shown(done: boolean, text: string): StepContent {
   return { status: done ? "done" : "todo", detail: { status: "ready", text } };
 }
 
-// A step whose own data isn't in: no status is claimed for it
 function unknown(...states: ApiDataState<unknown>[]): StepContent {
   const status = states.some((state) => state.status === "error") ? "error" : "loading";
   return { status, detail: { status } };
@@ -160,7 +152,6 @@ function targetRoleStep({ profile }: CandidateInputs): StepContent {
   return shown(role !== null, role?.title ?? "Not chosen yet");
 }
 
-// When the newest assessed resume was assessed. Older ones are dated only in the roadmap's answer.
 function assessedDetail({ latest, roadmap }: CandidateInputs): StepDetail {
   if (latest.status === "ready" && hasResults(latest.data)) {
     return { status: "ready", text: `Assessed ${formatDate(latest.data.ratings.rated_at)}` };
@@ -188,7 +179,6 @@ function skillGapStep({ profile, resumes, skillGap }: CandidateInputs): StepCont
   if (!hasRole && !hasResume) return shown(false, "Needs a role and a resume");
   if (!hasRole) return shown(false, "Needs a target role");
   if (!hasResume) return shown(false, "Needs an assessed resume");
-  // Both are there, so the step is done even if its counts can't load
   if (skillGap.status !== "ready") return { status: "done", detail: { status: skillGap.status } };
   const evidenced = skillGap.data.evidenced.length;
   const total = evidenced + skillGap.data.not_evidenced.length;
@@ -213,7 +203,6 @@ function applicationsStep({ applications }: CandidateInputs): StepContent {
   return shown(count > 0, count > 0 ? `${plural(count, "application", "applications")} sent` : "No applications yet");
 }
 
-// Your Progress: the five steps and the next one to do. Pure: it decides everything from the data it is given.
 export function candidateProgress(inputs: CandidateInputs): CandidateProgress {
   const next = nextStep(inputs);
   const nextNumber = next.status === "ready" ? next.next.step : null;
@@ -226,7 +215,6 @@ export function candidateProgress(inputs: CandidateInputs): CandidateProgress {
   ];
   const steps = content.map((step, index): ProgressStep => {
     const number = index + 1;
-    // A done step keeps its tick, so the ticks always match the count
     return { ...step, number, status: step.status === "todo" && number === nextNumber ? "next" : step.status };
   });
 

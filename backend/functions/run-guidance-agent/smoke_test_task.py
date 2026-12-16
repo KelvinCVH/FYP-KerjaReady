@@ -1,13 +1,4 @@
-"""An end-to-end check of the guidance agent on real data (KR-143, KR-144, KR-146): its tools and output.
-
-The agent must choose which tools to call to answer, then return one structured result. It proves the model,
-its permissions, the tools, the tool call limit and structured output all work before the roadmap prompt exists.
-
-Each task module gives: PROMPT_VERSION, SYSTEM_PROMPT, make_tools(resume_id, role_id) and
-prepare(resume_id, role_id, application_id=None), which returns the run's prompt and output model as a TaskRun. Only
-insight runs have an application. The tools are bound to the run's resume and role, so the model can never ask about
-another candidate's data.
-"""
+# Exercise the agent's tools and structured output on real data.
 
 import guidance_agent
 import guidance_tools

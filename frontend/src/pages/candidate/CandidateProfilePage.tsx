@@ -11,7 +11,6 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { getApiErrorMessage } from "@/lib/apiClient";
 import { getCandidateProfile, getRoles, saveTargetRole, type Role } from "@/lib/profileApi";
 
-// The profile and the role list load together; the page waits for both
 async function loadProfileAndRoles() {
   const [profile, roles] = await Promise.all([getCandidateProfile(), getRoles()]);
   return { profile, roles };
@@ -21,13 +20,11 @@ export default function CandidateProfilePage() {
   usePageTitle("Profile | KerjaReady");
 
   const { state: page, retry, setData } = useApiData(loadProfileAndRoles);
-  // Success message under the header, cleared by the next action
   const [notice, setNotice] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerKey, setPickerKey] = useState(0);
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState<string | null>(null);
-  // Choose Target Role or Change Target Role, whichever is showing
   const roleActionRef = useRef<HTMLButtonElement>(null);
 
   function setTargetRole(targetRole: Role | null) {
@@ -47,7 +44,6 @@ export default function CandidateProfilePage() {
     setPickerOpen(false);
   }
 
-  // After a save from the empty state the opening button is gone, so focus the one that replaced it
   function focusRoleAction(event: Event) {
     event.preventDefault();
     roleActionRef.current?.focus();
@@ -59,7 +55,6 @@ export default function CandidateProfilePage() {
     setClearing(true);
     try {
       const role = await saveTargetRole(null);
-      // Render the empty state now, so Choose Target Role exists to take focus from the removed Clear button
       flushSync(() => {
         setTargetRole(role);
         setNotice("Target role cleared.");
@@ -79,7 +74,6 @@ export default function CandidateProfilePage() {
         Your account details and the role you are aiming for.
       </p>
 
-      {/* Always in the page, so screen readers announce a message when it appears */}
       <div role="status">
         {notice && (
           <p className="mt-6 flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">

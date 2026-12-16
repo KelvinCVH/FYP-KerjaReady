@@ -12,9 +12,7 @@ import { dataOf, type Loaded } from "@/lib/loaded";
 type TileProps = {
   icon: ReactNode;
   label: string;
-  // The route the tile counts from
   input: Loaded<unknown>;
-  // undefined until the route has answered
   count: number | undefined;
   children: ReactNode;
 };

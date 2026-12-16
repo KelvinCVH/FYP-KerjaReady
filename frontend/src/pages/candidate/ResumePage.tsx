@@ -8,21 +8,15 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { formatDate } from "@/lib/formatDate";
 import { listResumes } from "@/lib/resumeApi";
 
-// The resume in the URL: null for the latest (/candidate/resume), false when it is not a whole number
 function parseResumeId(param: string | undefined) {
   if (param === undefined) return null;
   return /^\d+$/.test(param) ? Number(param) : false;
 }
 
-// key: the shown view. It changes on each move between assessments, so every resume gets a fresh view.
-// uploadedId: a resume uploaded in the current view, which is now the one shown.
 type ViewSession = { param: string | undefined; key: number; uploadedId: number | null };
 
-// Set on the URL change that follows an upload from an earlier assessment, so that view stays as it is
 type KeepViewState = { keepView?: number } | null;
 
-// /candidate/resume shows the latest assessment; /candidate/resume/<id> shows that one, with a notice when it is
-// earlier than the newest. Past Assessments sits beside the main column from 2xl and below it otherwise.
 export default function ResumePage() {
   usePageTitle("Resume | KerjaReady");
 
@@ -34,8 +28,6 @@ export default function ResumePage() {
 
   const [session, setSession] = useState<ViewSession>({ param, key: 0, uploadedId: null });
   if (session.param !== param) {
-    // A move to another assessment starts a fresh view. The URL change after an upload keeps the view, but only
-    // for the view it was made from, so Back onto that history entry later still starts afresh.
     const keep = (location.state as KeepViewState)?.keepView === session.key;
     setSession({
       param,
@@ -50,7 +42,6 @@ export default function ResumePage() {
 
   const resumes = list.status === "ready" ? list.data : null;
   const newestId = resumes?.[0]?.resume_id ?? null;
-  // Unknown until the list loads, and hidden if it fails: only the list says which resume is the newest
   const earlier =
     typeof resumeId === "number" && session.uploadedId === null && newestId !== null && resumeId !== newestId;
   let viewingId: number | null = null;
@@ -58,8 +49,6 @@ export default function ResumePage() {
   else if (typeof resumeId === "number") viewingId = resumeId;
   else if (resumeId === null) viewingId = newestId;
 
-  // After moving to another assessment: say which one is shown, and bring the page's start into view when the
-  // focused control has gone (View Latest) or the heading is off screen (a row below the content)
   const onViewChange = useEffectEvent(() => {
     if (resumeId === null) setAnnouncement("Showing your latest assessment.");
     else {
@@ -79,7 +68,6 @@ export default function ResumePage() {
     onViewChange();
   }, [session.key]);
 
-  // A new upload is being tracked: list it, and point the URL at the latest without leaving the view
   function startTracking(uploadedId: number) {
     setSession((current) => ({ ...current, uploadedId }));
     refreshList();

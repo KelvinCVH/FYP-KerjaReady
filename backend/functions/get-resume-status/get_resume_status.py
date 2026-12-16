@@ -1,9 +1,4 @@
-"""
-GET /candidate/resumes/{resume_id}/status: the assessment status of one of the signed-in candidate's resumes.
-
-Returns {"status", "failure_reason"}. status is uploaded, reading, rating, done, failed or timed_out.
-timed_out is worked out by the database clock. Another candidate's resume, or a missing one, gives 404.
-"""
+# Use the database clock to report when a resume assessment has timed out.
 
 from kerjaready_shared.api_handler import api_handler
 from kerjaready_shared.data_api import run_query
@@ -13,7 +8,6 @@ NOT_FOUND = {"message": "We couldn’t find that resume."}
 
 
 def read_resume_id(event):
-    """The resume id from the path, or None when it is not a whole number."""
     value = (event.get("pathParameters") or {}).get("resume_id", "")
     return int(value) if value.isdigit() else None
 

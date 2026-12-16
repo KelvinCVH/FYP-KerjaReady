@@ -6,7 +6,6 @@ type AuthLayoutProps = {
   children: ReactNode;
 };
 
-// Shell for the Create Account and Sign In pages: logo header and one centred card
 export default function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="min-h-[100dvh] bg-background text-foreground">

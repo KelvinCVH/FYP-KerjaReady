@@ -5,12 +5,9 @@ import { Button } from "@/components/ui/button";
 
 type LoadingButtonProps = ComponentProps<typeof Button> & {
   pending: boolean;
-  // Replaces the label while the request runs, such as "Saving…"
   pendingLabel: string;
 };
 
-// While pending, shows a spinner and pendingLabel at the width of the normal label (DESIGN.md 9.1).
-// It uses aria-disabled rather than disabled, so a keyboard user keeps focus on it, and ignores clicks.
 export default function LoadingButton({
   pending,
   pendingLabel,
@@ -34,7 +31,6 @@ export default function LoadingButton({
       onClick={handleClick}
       className={cn(pending && "pointer-events-none", className)}
     >
-      {/* Both labels share one grid cell, so the wider one sets the width */}
       <span className="grid">
         <span className={cn("col-start-1 row-start-1", pending && "invisible")}>{children}</span>
         <span

@@ -2,7 +2,6 @@ import { useId } from "react";
 import type { ResumeStep } from "@/lib/roadmapApi";
 import ResumeStepCard from "./ResumeStepCard";
 
-// The lowest-rated assessment criteria (up to 2), side by side from 768px. The page leaves it out when there are none.
 export default function ImproveResumeSection({ steps }: { steps: ResumeStep[] }) {
   const headingId = useId();
 

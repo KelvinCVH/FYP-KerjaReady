@@ -1,6 +1,4 @@
-"""Tests for the B2 error counting, with LanguageTool responses written by hand (no server needed).
-Run: python -m pytest inference
-"""
+# Use fixture responses instead of a live LanguageTool server.
 
 from rate_language_quality import count_errors, level_from_count
 
@@ -15,7 +13,7 @@ def match(text, word, rule="MORFOLOGIK_RULE_EN_GB", category="TYPOS", issue="mis
 
 
 def test_spelling_counts_only_when_both_variants_flag_it():
-    # "organised" is British spelling: only en-US flags it, so it is not an error
+    # Only the US checker flags the British spelling.
     text = "developped reports and organised the team."
     gb = [match(text, "developped")]
     us = [match(text, "developped", rule="MORFOLOGIK_RULE_EN_US"), match(text, "organised", rule="MORFOLOGIK_RULE_EN_US")]

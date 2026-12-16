@@ -12,7 +12,6 @@ LINES = [
 
 
 def make_pdf(lines=(), link=None):
-    """A one-page PDF with the given text lines and an optional hyperlink."""
     content = "BT /F1 11 Tf 72 760 Td 14 TL " + " ".join(f"({line}) Tj T*" for line in lines) + " ET"
     annots = " /Annots [6 0 R]" if link else ""
     objects = [

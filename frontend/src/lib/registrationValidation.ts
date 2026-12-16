@@ -1,11 +1,9 @@
-// Client-side checks for the Create Account flow. Each returns an error message, or null when valid.
 
 export type AccountType = "candidate" | "recruiter";
 
 export const PASSWORD_HINT =
   "Use at least 8 characters, including uppercase and lowercase letters, a number and a symbol.";
 
-// Cognito's accepted special characters, so the browser and the user pool agree
 const SYMBOL_PATTERN = /[\^$*.[\]{}()?"!@#%&/\\,><':;|_~`=+-]/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -30,7 +28,6 @@ export function validateEmail(email: string) {
   return null;
 }
 
-// Returns the first password rule that is not met, in the order the hint lists them
 export function getPasswordRuleError(password: string) {
   if (password.length < 8) return "Use at least 8 characters.";
   if (!/[A-Z]/.test(password)) return "Add at least one uppercase letter.";

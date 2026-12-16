@@ -13,7 +13,7 @@ MAX_ATTEMPTS = 5
 RETRY_DELAY_SECONDS = 4
 
 def get_database_version() -> str:
-    """Query the database version, retrying while Aurora resumes from auto-pause"""
+    # Retry the version query while Aurora resumes from auto-pause.
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             result = rds_data.execute_statement(

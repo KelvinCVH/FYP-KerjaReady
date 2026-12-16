@@ -8,20 +8,18 @@ ROUTE = "GET /candidate/resumes/{resume_id}/skill-gap"
 POSTING_COUNT = 52
 ROLE_ROW = {"status": "done", "role_id": 4, "title": "Data Analyst", "posting_count": POSTING_COUNT,
             "first_posted": "2024-02-01", "last_posted": "2026-10-28"}
-# As the database orders them, demand share highest first. Shares are stored to 4 dp, as the pipeline writes them:
-# 41/52 = 0.7885, 14/52 = 0.2692, 9/52 = 0.1731, 7/52 = 0.1346
 TABLEAU_WHY = "Data Analyst postings ask for Tableau to build dashboards. It often comes with SQL."
 TABLEAU_HOW = "If you have this skill, name Tableau in a project line with the dashboard you built."
+# The database orders skills by demand share and stores shares to four decimal places.
 SKILL_ROWS = [
     {"skill_id": 1, "name": "SQL", "demand_share": 0.7885, "evidence": "Skills: Python, SQL", "match_method": "lexical",
      "why_it_matters": "SQL explanation.", "how_to_show": "If you have this skill, show SQL."},
     {"skill_id": 2, "name": "Tableau", "demand_share": 0.2692, "why_it_matters": TABLEAU_WHY, "how_to_show": TABLEAU_HOW},
     {"skill_id": 3, "name": "Data visualisation", "demand_share": 0.1731,
      "evidence": "Built Power BI dashboards for sales", "match_method": "semantic"},
-    # Not explained yet: the knowledge base load has not added its explanation
     {"skill_id": 4, "name": "Statistics", "demand_share": 0.1346, "why_it_matters": None, "how_to_show": None},
 ]
-# As the database orders them: by skill, newest posting first
+# The database orders sources by skill, newest posting first.
 SOURCE_ROWS = [
     {"skill_id": 1, "posting_id": 900, "line": "Write SQL queries.", "job_title": "Data Analyst",
      "posted_date": "2026-01-10"},
@@ -75,7 +73,6 @@ def test_skills_split_into_evidenced_and_not_evidenced_in_demand_order(monkeypat
 
 
 def test_postings_give_back_the_exact_count_behind_each_4dp_share(monkeypatch):
-    # Every possible count for a 52-posting role, with its share rounded to 4 dp as the pipeline stores it
     rows = [{"skill_id": count, "name": f"Skill {count}", "demand_share": round(count / POSTING_COUNT, 4)}
             for count in range(POSTING_COUNT, -1, -1)]
     _, body = call(monkeypatch, database_with(ROLE_ROW, rows))

@@ -1,6 +1,3 @@
-// Rubric v1.0 wording shown to candidates on the Resume page.
-// The ratings themselves come from GET /candidate/resumes/latest as a1, a2, a3 and b2.
-// Show the names below, never the codes. Change wording only with a new rubric version.
 
 export type CriterionKey = "a1" | "a2" | "a3" | "b2";
 export type RubricSection = "content" | "presentation";
@@ -8,7 +5,6 @@ export type RubricSection = "content" | "presentation";
 export type RubricLevel = {
   label: string;
   meaning: string;
-  // What the next level needs; null at level 3, and where the checker never gives that level
   nextLevel: string | null;
 };
 
@@ -125,7 +121,7 @@ export const RUBRIC: RubricCriterion[] = [
       {
         label: "Hard to read",
         meaning: "Errors are so frequent that the resume is hard to read.",
-        nextLevel: null, // the checker never gives level 0
+        nextLevel: null,
       },
       {
         label: "Several errors",

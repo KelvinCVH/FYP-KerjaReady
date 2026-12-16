@@ -1,14 +1,3 @@
-"""Roadmap runs, shared by GET and POST /candidate/roadmap (KR-98).
-
-A roadmap is written for the candidate's latest assessed resume and their current target role, and each run is a row
-in agent_runs with output_type 'roadmap'. POST creates the row before it starts the agent, so the page never sees a
-started run go missing, and a partial unique index (migration 012) allows one running run per resume, role and output
-type.
-
-The agent Lambda stops after 5 minutes. A run still 'running' after STALE_AFTER_SECONDS has stopped without saying so:
-GET reports it as failed, and POST closes it before it starts a new one.
-"""
-
 from kerjaready_shared.data_api import run_query
 
 ROADMAP = "roadmap"
@@ -16,21 +5,18 @@ RUNNING = "running"
 DONE = "done"
 FAILED = "failed"
 
-# Must stay above the run-guidance-agent timeout (5 minutes), so a run reported as failed has really stopped
+# Keep this above the guidance agent's five-minute timeout before reporting failure.
 STALE_AFTER_SECONDS = 360
 
-# SQL condition: a run still marked running that must have stopped, by the database clock
 STALE_RUN_SQL = (
     f"(status = '{RUNNING}' AND created_at < NOW() - make_interval(secs => {STALE_AFTER_SECONDS}))"
 )
-# SQL expression for the status the page sees
 REPORTED_RUN_STATUS_SQL = f"CASE WHEN {STALE_RUN_SQL} THEN '{FAILED}' ELSE status END"
 
-# Timestamps as ISO 8601 in UTC ("2026-11-26T01:10:22Z"), so browsers parse them the same way
+# Format timestamps as UTC for consistent browser parsing.
 ISO_UTC = """to_char({} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')"""
 
-# The candidate's target role with its posting count, and their latest resume whose assessment finished.
-# Resumes still being assessed are skipped, so the roadmap stays on the last assessed one until the new one is done.
+# Use the latest completed assessment while a newer assessment is running.
 CONTEXT = f"""
 SELECT u.target_role_id AS role_id, ro.title,
        (SELECT count(*) FROM job_postings jp WHERE jp.role_id = u.target_role_id) AS posting_count,
@@ -71,7 +57,6 @@ def resume_and_role_parameters(resume, role):
 
 
 def context(user_id):
-    """(resume, target role) for the candidate. Either is None when there is none."""
     rows = run_query(CONTEXT, [user_parameter(user_id)])
     row = rows[0] if rows else {}
     resume = None
@@ -84,7 +69,6 @@ def context(user_id):
 
 
 def latest_run(resume, role):
-    """The newest roadmap run for this resume and role, with its output as JSON text, or None."""
     rows = run_query(LATEST_RUN, resume_and_role_parameters(resume, role))
     return rows[0] if rows else None
 

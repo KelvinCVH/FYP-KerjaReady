@@ -1,7 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
 
-// DESIGN.md 9.2: 44px tall, 8px radius, white field, zinc-500 border, red-700 border when invalid
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input

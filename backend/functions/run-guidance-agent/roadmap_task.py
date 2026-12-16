@@ -1,23 +1,4 @@
-"""The learning roadmap task (KR-147, KR-148): the system prompt, the roadmap's output schema and its checks.
-
-The roadmap has two sections. Resume steps take the lowest-rated criteria below the top level and say how to reach
-the next level for the target role. Skill milestones cover the six skills not evidenced in the resume that most
-postings ask for, each with objectives, key topics, a practice project, self-checks, a resume line pattern and
-search terms. The model writes no links: the page builds search links from search_terms. Posting counts, level
-labels, next-level wording and why each skill matters (the stored KR-100 explanation, as on the Skill Gap
-page) come from the database, not from the model.
-
-Code, not the model, picks the six skills. The output model rejects what only the model can fix: other skills,
-links, deficit words, mentions of postings, employers or recruiters, and method calls in topics. Strands sends the
-errors back to the model to correct. finish() repairs what code can fix safely: it puts the milestones in demand
-order, keeps only posting ids the market context returned, clears a learning order that names no other milestone,
-adds the skill name to any search term without it, turns dashes into commas and drops brackets that hold more than
-one name.
-
-Each task module gives: PROMPT_VERSION, SYSTEM_PROMPT, make_tools(resume_id, role_id) and
-prepare(resume_id, role_id, application_id=None), which returns the run's prompt, output model and finish step as a
-TaskRun. Only insight runs have an application.
-"""
+# Choose milestones in code, validate the roadmap, and add database values outside the model.
 
 import re
 from typing import Optional
@@ -84,7 +65,7 @@ matters.
 - If your output is rejected, fix every error listed and send the whole roadmap again."""
 
 DASH = re.compile(r"\s*[\u2013\u2014]\s*|\s+-\s+")
-# Not .net: ASP.NET is a C# framework name
+# Allow .net so the link check does not reject ASP.NET.
 LINK = re.compile(r"https?://|www\.|\b[\w-]+\.(?:com|org|edu|gov)\b", re.IGNORECASE)
 DEFICIT = re.compile(
     r"\black(?:s|ing)?\b|\bweak(?:ness|nesses)?\b|\byou(?:'re| are) missing\b|\bmissing (?:skills?|from your)\b",
@@ -97,12 +78,12 @@ METHOD_CALL = re.compile(r"\w\(")
 
 
 def mentions(text, skill):
-    """Whether text names the skill as a whole word, so that Go does not match Google or R match every word."""
+    # Match whole skill names so Go does not match Google.
     return re.search(rf"(?<!\w){re.escape(skill)}(?!\w)", text, re.IGNORECASE) is not None
 
 
 def text_problems(field, text):
-    """The rules this text breaks, named by field. The messages never repeat the text itself."""
+    # Report field and rule names without echoing model text.
     if not text:
         return []
     found = []
@@ -198,7 +179,7 @@ class OutputModel(BaseModel):
 
 
 def output_model_for(skills):
-    """The roadmap model for one run: it also checks that the milestones cover exactly the run's skills."""
+    # Require each requested skill to have exactly one milestone.
     wanted = sorted(skill.casefold() for skill in skills)
 
     class Roadmap(OutputModel):
@@ -226,7 +207,7 @@ def build_prompt(skills):
 
 
 def with_skill(term, skill):
-    """The search term with the skill name in front when it lacks it, without repeating the skill's words."""
+    # Add the skill to search terms that omit it, without duplicating words.
     if mentions(term, skill):
         return term
     skill_words = {word.casefold() for word in skill.split()}
@@ -235,7 +216,6 @@ def with_skill(term, skill):
 
 
 def without_dashes(value):
-    """Every string in the output with dashes that join parts of a sentence turned into commas."""
     if isinstance(value, str):
         return DASH.sub(", ", value)
     if isinstance(value, list):
@@ -246,7 +226,7 @@ def without_dashes(value):
 
 
 def tidy_topic(topic):
-    """Drops the brackets from a topic that names more than one module, class or framework in them."""
+    # Remove brackets around topics that list more than one named item.
     names = BRACKETS.findall(topic)
     if len(names) > 1 or any(MORE_THAN_ONE_NAME.search(name) for name in names):
         return re.sub(r"\s*\([^)]*\)", "", topic).strip()
@@ -254,7 +234,6 @@ def tidy_topic(topic):
 
 
 def finish(output, skills, role_id):
-    """Puts milestones in demand order and repairs what code can safely repair."""
     output = without_dashes(output)
     order = {skill.casefold(): number for number, skill in enumerate(skills)}
     context = guidance_tools.market_context(role_id, skills) if skills else {"skills": []}

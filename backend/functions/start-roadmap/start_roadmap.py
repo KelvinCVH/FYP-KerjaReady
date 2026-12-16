@@ -1,15 +1,4 @@
-"""
-POST /candidate/roadmap: start writing a learning roadmap for the candidate's latest assessed resume and target role
-(KR-98).
-
-The run's row is created here, before the agent starts, so the page sees it straight away. A partial unique index
-allows one running run per resume and role, so a double click or two tabs start only one: the second POST gets the
-run already in progress. A run stuck at running (kerjaready_shared/roadmap_runs.py) is closed first, so Try Again
-works after a stalled run. The agent then runs in the background with this run's id.
-
-- 202 with the run (status running): a new one, or the one already in progress
-- 409 when there is no assessed resume or no target role
-"""
+# Create the roadmap run before invoking the agent so concurrent requests can reuse it.
 
 import json
 import os
@@ -28,7 +17,7 @@ SET status = '{roadmap_runs.FAILED}', error = 'Stopped before it finished', fini
 WHERE resume_id = :resume_id AND role_id = :role_id AND output_type = '{roadmap_runs.ROADMAP}'
   AND {roadmap_runs.STALE_RUN_SQL}
 """
-# The model and prompt version are filled in by the agent when it starts
+# The worker records the model and prompt version when it claims the run.
 CREATE_RUN = f"""
 INSERT INTO agent_runs (candidate_id, resume_id, role_id, output_type)
 VALUES (CAST(:user_id AS uuid), :resume_id, :role_id, '{roadmap_runs.ROADMAP}')

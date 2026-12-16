@@ -66,7 +66,6 @@ def test_delete_undoes_the_mark_for_the_candidate(monkeypatch):
 
 
 def test_delete_of_a_skill_that_is_not_done_still_succeeds(monkeypatch):
-    # The fake DELETE removes no rows, as when the skill was never marked
     database = database_with()
     first = call(monkeypatch, database, DELETE)
     second = call(monkeypatch, database, DELETE)

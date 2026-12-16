@@ -10,7 +10,6 @@ import { countInLastDays, countPerDay, lastLocalDays } from "./localDays";
 import type { Roadmap } from "./roadmapApi";
 import type { SkillGap } from "./skillGapApi";
 
-// The counts and chart data on the dashboards (KR-240). Each matches the page its section links to.
 
 export const RECENT_DAYS = 7;
 export const CHART_DAYS = 14;
@@ -19,7 +18,6 @@ const NEWEST_LISTINGS = 3;
 const LISTINGS_SHOWN = 6;
 const LATEST_APPLICANTS = 5;
 
-// "1 applicant", "3 applicants"
 export function plural(count: number, one: string, many: string) {
   return `${formatCount(count)} ${count === 1 ? one : many}`;
 }
@@ -34,7 +32,6 @@ export function countStatuses(items: { status: ApplicationStatus }[]) {
 
 export type TopSkill = { id: number; name: string; share: number; percent: number; evidenced: boolean };
 
-// The skills in the most postings, evidenced and not together. The percentage is rounded as on the Skill Gap page.
 export function topSkills({ evidenced, not_evidenced }: SkillGap): TopSkill[] {
   return [
     ...evidenced.map((skill) => ({ skill, evidenced: true })),
@@ -51,7 +48,6 @@ export function topSkills({ evidenced, not_evidenced }: SkillGap): TopSkill[] {
     }));
 }
 
-// Skills done, out of the roadmap's skills that can be marked, as on the Roadmap page. next is the first not done.
 export function roadmapProgress(roadmap: Roadmap) {
   const markable = roadmap.skill_milestones.filter((milestone) => milestone.skill_id !== null);
   return {
@@ -61,7 +57,6 @@ export function roadmapProgress(roadmap: Roadmap) {
   };
 }
 
-// The open listings for a role. The API lists newest first, and role titles are unique.
 export function roleListings(listings: OpenListing[], roleTitle: string, today: Date) {
   const open = listings.filter((listing) => listing.role_title === roleTitle);
   return {
@@ -72,7 +67,6 @@ export function roleListings(listings: OpenListing[], roleTitle: string, today: 
   };
 }
 
-// The application decided most recently, or null when none has been
 export function latestDecision(applications: CandidateApplication[]) {
   let latest: (CandidateApplication & { decided_at: string }) | null = null;
   for (const application of applications) {
@@ -87,7 +81,6 @@ export function allApplicants(listings: ListingWithApplicants[]) {
   return listings.flatMap((listing) => listing.applicants);
 }
 
-// The summary tiles' applicant numbers
 export function applicantSummary(listings: ListingWithApplicants[], today: Date) {
   const applicants = allApplicants(listings);
   return {
@@ -98,7 +91,6 @@ export function applicantSummary(listings: ListingWithApplicants[], today: Date)
   };
 }
 
-// The newest listings with at least one applicant, in the API's order (newest first), and how many there are in all
 export function applicantsByListing(listings: ListingWithApplicants[]) {
   const withApplicants = listings.filter((listing) => listing.applicants.length > 0);
   const rows = withApplicants.slice(0, LISTINGS_SHOWN).map((listing) => ({
@@ -111,7 +103,6 @@ export function applicantsByListing(listings: ListingWithApplicants[]) {
 
 export type ListedApplicant = { applicant: Applicant; listingTitle: string };
 
-// The newest applicants across every listing. Never sorted by score.
 export function latestApplicants(listings: ListingWithApplicants[]): ListedApplicant[] {
   return listings
     .flatMap((listing) => listing.applicants.map((applicant) => ({ applicant, listingTitle: listing.title })))
@@ -122,7 +113,6 @@ export function latestApplicants(listings: ListingWithApplicants[]): ListedAppli
     .slice(0, LATEST_APPLICANTS);
 }
 
-// Applications received on each of the last 14 days. peakIndex is the latest day with the most, or null when all are 0.
 export function applicationsPerDay(listings: ListingWithApplicants[], today: Date) {
   const days = lastLocalDays(CHART_DAYS, today);
   const counts = countPerDay(allApplicants(listings).map((applicant) => applicant.applied_at), days);
@@ -135,7 +125,6 @@ export function applicationsPerDay(listings: ListingWithApplicants[], today: Dat
   };
 }
 
-// Whole-number y ticks from 0 to at least 3 and the peak: every number up to 4, then at most 5 ticks
 export function axisTicks(peak: number) {
   const max = Math.max(3, peak);
   const step = max <= 4 ? 1 : Math.ceil(max / 4);

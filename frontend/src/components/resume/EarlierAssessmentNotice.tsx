@@ -4,11 +4,9 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/formatDate";
 
 type EarlierAssessmentNoticeProps = {
-  // When the shown resume was uploaded, ISO 8601 in UTC
   uploadedAt: string;
 };
 
-// Above an assessment that isn't the newest one, with a way back to the latest (mockup 21)
 export default function EarlierAssessmentNotice({ uploadedAt }: EarlierAssessmentNoticeProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 rounded-xl border bg-card px-6 py-3">

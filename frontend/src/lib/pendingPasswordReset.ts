@@ -1,4 +1,3 @@
-// Keeps the email awaiting a password reset code across a page refresh on /reset-password
 const STORAGE_KEY = "kerjaready.pendingPasswordReset";
 
 export function savePendingPasswordReset(email: string) {

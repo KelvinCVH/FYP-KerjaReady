@@ -2,7 +2,6 @@ import { LinkIcon } from "lucide-react";
 import type { LanguageError } from "@/lib/resumeApi";
 import { toWorkLink } from "@/lib/workLink";
 
-// Work Evidence: the link to the candidate's work that the checker found in the resume
 export function WorkLinkEvidence({ link }: { link: string }) {
   const { display, href } = toWorkLink(link);
 
@@ -29,8 +28,6 @@ export function WorkLinkEvidence({ link }: { link: string }) {
   );
 }
 
-// Language Quality: each error the checker found. Dark text, not red: red is only for system and
-// form errors, never for assessment results (DESIGN.md 5.3).
 export function LanguageErrorList({ errors, headingId }: { errors: LanguageError[]; headingId: string }) {
   return (
     <div>

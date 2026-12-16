@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import { ArrowRight, Circle, CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-// Something a section needs before it can show: a link to its page until it is there
 export type Need = { label: string; met: boolean; to: string };
 
 type EmptyPanelProps = {

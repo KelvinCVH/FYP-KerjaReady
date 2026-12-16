@@ -6,13 +6,11 @@ import { formatDate } from "@/lib/formatDate";
 
 type CurrentResumeBarProps = {
   fileName: string;
-  // ISO 8601 in UTC
   uploadedAt: string;
   onUploadNew: () => void;
   uploadNewRef: Ref<HTMLButtonElement>;
 };
 
-// The resume the ratings belong to, with Upload New Resume to replace it
 export default function CurrentResumeBar({ fileName, uploadedAt, onUploadNew, uploadNewRef }: CurrentResumeBarProps) {
   return (
     <div className={`${profileCard} flex items-center gap-4 py-4`}>

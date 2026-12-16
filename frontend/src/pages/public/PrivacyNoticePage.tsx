@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
-// Replace before release
 const CONTACT_EMAIL = "[CONTACT EMAIL]";
 
 const LAST_UPDATED_ISO = "2026-12-06";

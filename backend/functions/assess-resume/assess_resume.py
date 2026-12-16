@@ -1,23 +1,4 @@
-"""Lambda handler: read an uploaded resume PDF, rate a resume on A1, A2, A3 (ONNX model,
-A1 link check) and B2 (LanguageTool), or find the skills a resume evidences.
-
-Deployed as kerjaready-assess-resume (see infra/stacks/kerjaready_stack.py) and called by process-resume.
-
-Read:    {"action": "extract", "bucket": "<resume bucket>", "key": "resumes/<user>/<id>.pdf"}
-Returns: {"text": "<resume text>", "pdf_links": [...]}, or {"error": "not_pdf" | "no_text"}
-
-Rate:    {"text": "<resume text>", "pdf_links": ["https://...", ...]}   (pdf_links is optional)
-Returns: {"a1": 0-3, "a2": 0-3, "a3": 0-3, "b2": 1-3, "a1_work_link": url or null,
-          "b2_errors": [{"text", "rule", "message"}, ...], "model_version": "<training job>"}
-
-Match:   {"action": "match_skills", "text": "<resume text>"}
-Returns: {"skills": [{"skill", "evidence", "method": "lexical" | "implied" | "semantic"}, ...],
-          "skill_embedding_version": "<version>"}
-
-LanguageTool runs as a local Java server inside the same container. It is started in the background
-when the container starts (Lambda allows 10 s for that phase) and the first request waits until it is ready.
-The skill embedding model loads on the first rating, while LanguageTool is still starting.
-"""
+# Extract text and links from resume PDFs, rate resumes, or match their skills.
 
 import json
 import os
@@ -49,8 +30,7 @@ _vocabulary = None
 _implications = None
 
 def start_languagetool():
-    """Start the bundled LanguageTool server if it is not running. Without the bundle (local development),
-    a server started by hand on LANGUAGETOOL_PORT is used instead."""
+    # Use the bundled LanguageTool server in Lambda or the local server in development.
     global _languagetool
     jar = LT_DIR / "languagetool-server.jar"
     if not jar.exists() or (_languagetool is not None and _languagetool.poll() is None):
@@ -71,12 +51,11 @@ def wait_for_languagetool(timeout=LT_START_TIMEOUT):
                 raise RuntimeError(f"LanguageTool did not answer on port {LT_PORT} within {timeout} s")
             time.sleep(0.5)
 
-start_languagetool()  # in the background; the init phase continues while Java starts
+start_languagetool()  # Start Java in the background so Lambda initialization can continue.
 
 
 def get_skill_embedding():
-    """The skill embedding model, loaded on first use. Loading it at start-up pushed the init phase past
-    Lambda's 10 s limit, so Lambda ran the init twice."""
+    # Load embeddings on first use to stay within Lambda's initialization limit.
     global _skill_embedding
     if _skill_embedding is None:
         loading = time.time()
@@ -87,7 +66,7 @@ def get_skill_embedding():
 
 
 def get_vocabulary():
-    """The skill vocabulary saved with the skill vectors, so both matches use the same skills."""
+    # Use the vocabulary saved with the vectors so both matching methods use the same skills.
     global _vocabulary
     if _vocabulary is None:
         vocabulary = load_vocabulary(SKILL_EMBEDDING_DIR / "skill_vocabulary.csv")
@@ -98,7 +77,6 @@ def get_vocabulary():
 
 
 def get_implications():
-    """The curated list of skills that imply broader ones, saved with the vocabulary."""
     global _implications
     if _implications is None:
         names = [skill for skill, _ in get_vocabulary()]
@@ -107,17 +85,15 @@ def get_implications():
 
 
 def match_skills(text):
-    """The skills the resume evidences, each with the line that evidences it."""
     started = time.time()
     skills = match_resume_skills(text, get_vocabulary(), get_skill_embedding(), get_implications())
-    # log counts and timing only, never the resume text
+    # Log match counts and timing without resume text.
     methods = [skill["method"] for skill in skills]
     print(json.dumps({"skills": {method: methods.count(method) for method in ("lexical", "implied", "semantic")},
                       "seconds": round(time.time() - started, 2)}))
     return {"skills": skills, "skill_embedding_version": get_skill_embedding().version}
 
 def extract(bucket, key):
-    """The uploaded PDF's text and hyperlinks, or the reason it cannot be read."""
     started = time.time()
     data = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
     try:
@@ -125,7 +101,7 @@ def extract(bucket, key):
     except UnreadablePdf as error:
         print(json.dumps({"read": error.reason, "seconds": round(time.time() - started, 2)}))
         return {"error": error.reason}
-    # log sizes only, never the resume text
+    # Log extraction sizes without resume text.
     print(json.dumps({"read": "ok", "characters": len(text), "links": len(links), "seconds": round(time.time() - started, 2)}))
     return {"text": text, "pdf_links": links}
 
@@ -145,12 +121,12 @@ def handler(event, context=None):
     a1, work_link = apply_link_check(levels["a1"], text, event.get("pdf_links") or [])
 
     start_languagetool()
-    get_skill_embedding()  # the first rating loads it (about 4 s) while LanguageTool is still starting
+    get_skill_embedding()
     wait_for_languagetool()
     b2, b2_errors = language_quality.rate_b2(text, url=f"{LT_BASE}/check")
 
     result = {"a1": a1, "a2": levels["a2"], "a3": levels["a3"], "b2": b2, "a1_work_link": work_link,
               "b2_errors": b2_errors, "model_version": model.version}
-    # log ratings and timing only, never the resume text
+    # Log ratings and timing without resume text.
     print(json.dumps({"ratings": {k: result[k] for k in ("a1", "a2", "a3", "b2")}, "seconds": round(time.time() - started, 2)}))
     return result

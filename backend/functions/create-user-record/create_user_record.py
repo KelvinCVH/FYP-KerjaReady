@@ -1,7 +1,4 @@
-"""
-Insert the users row for a newly confirmed account. 
-Invoke asynchronously by the complete-registration lambda function. 
-"""
+# Create the user record asynchronously after Cognito confirms registration.
 
 import os
 import time

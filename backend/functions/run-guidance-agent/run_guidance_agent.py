@@ -1,19 +1,4 @@
-"""Run the guidance agent for one assessed resume and the candidate's target role, in the background (KR-97).
-
-Three kinds of event:
-- {"run_id": <id>, "output_type": "roadmap" or "insight"} from POST /candidate/roadmap (KR-98), from applying to a
-  listing or POST /recruiter/applications/{application_id}/insight (KR-110), which have already created the run's
-  row. The agent claims the row by filling in its model and prompt version, so a run is only ever started once.
-- {"resume_id": <id>, "output_type": "roadmap" or "smoke_test"} from scripts/run_guidance_agent.py, which creates the
-  row here for the candidate's current target role.
-- {"application_id": <id>, "output_type": "insight"} from scripts/write_missing_insights.py, which creates the
-  application's insight run here, then claims it.
-
-Each run's row holds its model, prompt version, tool calls, corrections and token use, then its output or why it
-failed. Errors are recorded and never
-re-raised, so the async invoke never retries a run. The logs hold ids and counts only, never resume text or
-model output.
-"""
+# Claim each background guidance run once and log only IDs and counts.
 
 import json
 import time
@@ -33,14 +18,14 @@ FROM resumes r
 JOIN users u ON u.user_id = r.candidate_id
 WHERE r.resume_id = :resume_id
 """
-# Nothing comes back when a run of this kind is already running for the resume and role (migration 012)
+# Return no row when a matching run is already in progress.
 START_RUN = """
 INSERT INTO agent_runs (candidate_id, resume_id, role_id, output_type, model_id, prompt_version)
 VALUES (CAST(:candidate_id AS uuid), :resume_id, :role_id, :output_type, :model_id, :prompt_version)
 ON CONFLICT DO NOTHING
 RETURNING run_id
 """
-# Only a row still waiting for its agent: running, with no model yet
+# Claim only running rows that do not yet have a model.
 CLAIM_RUN = """
 UPDATE agent_runs SET model_id = :model_id, prompt_version = :prompt_version
 WHERE run_id = :run_id AND output_type = :output_type AND status = 'running' AND model_id IS NULL
@@ -61,7 +46,7 @@ MAX_ERROR_CHARS = 300
 
 
 def _parameters(**values):
-    """Data API parameters; None becomes SQL NULL."""
+    # Send Python None as SQL NULL through the Data API.
     def value(item):
         if item is None:
             return {"isNull": True}
@@ -73,7 +58,6 @@ def _parameters(**values):
 
 
 def claim_run(run_id, output_type, task):
-    """(run_id, resume_id, role_id, application_id) for a run the API created, or an error when it isn't waiting."""
     rows = run_query(CLAIM_RUN, _parameters(
         run_id=run_id,
         output_type=output_type,
@@ -95,7 +79,6 @@ def start_insight_run(application_id, output_type, task):
 
 
 def start_run(resume_id, output_type, task):
-    """(run_id, resume_id, role_id, None) for a new run on the candidate's current target role, or an error."""
     if output_type == insight_runs.INSIGHT:
         return {"error": "Insight runs start from an application"}
     rows = run_query(RESUME_AND_ROLE, _parameters(resume_id=resume_id))

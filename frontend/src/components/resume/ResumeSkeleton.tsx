@@ -1,7 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { profileCard } from "@/components/profile/styles";
 
-// Same shapes as the ratings view: the resume bar, criterion cards and the PDF panel (DESIGN.md 9.3)
 export default function ResumeSkeleton() {
   return (
     <div aria-busy="true">

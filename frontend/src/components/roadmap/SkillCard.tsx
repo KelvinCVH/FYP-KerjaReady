@@ -8,20 +8,14 @@ import { minorHeading } from "./styles";
 
 type SkillCardProps = {
   milestone: SkillMilestone;
-  // 1-based position in demand order
   step: number;
   selected: boolean;
-  // The details panel, which exists only while this card is selected
   panelId: string;
   buttonId: string;
   onToggle: () => void;
-  // Marks the skill done, or undoes it (KR-99)
   onToggleDone: () => void;
 };
 
-// One skill to build. Selected, it has a dark border (and a dark letter tile) and its button reads Hide Details, so
-// the state doesn't rely on colour alone. Done, its Mark as Done button reads Done, filled emerald (the primary
-// button), with aria-pressed. A skill no longer in the role profile has no skill_id, so it can't be marked and has no button.
 export default function SkillCard({
   milestone,
   step,
@@ -37,7 +31,6 @@ export default function SkillCard({
   return (
     <div
       className={cn(
-        // break-words: AI text can hold a long unbroken token, such as a URL
         "flex flex-1 flex-col rounded-xl border-2 p-4 break-words",
         selected ? "border-zinc-600 bg-muted" : "border-border bg-card",
       )}

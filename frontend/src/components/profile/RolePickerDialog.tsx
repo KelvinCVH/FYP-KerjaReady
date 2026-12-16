@@ -26,16 +26,13 @@ type RolePickerDialogProps = {
   onOpenChange: (open: boolean) => void;
   roles: Role[];
   savedRole: Role | null;
-  // Called with the role the API saved; the parent closes the dialog
   onSaved: (role: Role | null) => void;
-  // Where focus goes when the dialog closes (the opening button may be gone after a save)
   onCloseAutoFocus: (event: Event) => void;
 };
 
 const numberFormat = new Intl.NumberFormat("en-MY");
 const pluralRules = new Intl.PluralRules("en-MY");
 
-// "16 roles", "1 role matches “ai”", "3 roles match “data”" or "No roles match “xyz”."
 function describeMatches(count: number, search: string) {
   const one = pluralRules.select(count) === "one";
   const roles = `${numberFormat.format(count)} ${one ? "role" : "roles"}`;
@@ -44,8 +41,6 @@ function describeMatches(count: number, search: string) {
   return `${roles} ${one ? "matches" : "match"} “${search}”`;
 }
 
-// Single-choice list of KB roles with a search box. Give it a new key each time it opens, so the search,
-// selection and error start fresh.
 export default function RolePickerDialog({
   open,
   onOpenChange,
@@ -67,7 +62,6 @@ export default function RolePickerDialog({
   const matches = roles.filter((role) => role.title.toLocaleLowerCase("en-MY").includes(needle));
   const unchanged = selectedId === null || selectedId === savedId;
 
-  // Scroll a saved role that starts out of sight into the middle of the list. Focus then goes to the search.
   function handleOpenAutoFocus() {
     const list = listRef.current;
     const row = list?.querySelector<HTMLElement>("[data-current-role]");
@@ -105,7 +99,6 @@ export default function RolePickerDialog({
         onCloseAutoFocus={onCloseAutoFocus}
         onEscapeKeyDown={preventWhileSaving}
         onInteractOutside={preventWhileSaving}
-        // Anchored to the top so the dialog does not jump as the list shrinks
         className="top-16 max-w-130 translate-y-0 gap-0 sm:max-w-130"
       >
         <DialogHeader>
@@ -135,7 +128,6 @@ export default function RolePickerDialog({
               className="pl-10 [&::-webkit-search-cancel-button]:appearance-none"
             />
           </div>
-          {/* Announces the count as the user types. With no matches it carries the no-match sentence. */}
           <p
             id="role-search-count"
             aria-live="polite"
@@ -146,7 +138,6 @@ export default function RolePickerDialog({
         </div>
 
         {matches.length > 0 ? (
-          // Padding keeps the rows' focus rings inside the scroll box; the negative margin cancels it
           <div ref={listRef} className="relative -mx-1 mt-2 max-h-82 overflow-y-auto overscroll-contain p-1">
             <RadioGroup
               aria-label="Roles"

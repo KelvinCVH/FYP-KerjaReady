@@ -87,7 +87,6 @@ export default function AccountDetailsPage({ accountType }: AccountDetailsPagePr
     password: passwordRef,
     consent: consentRef,
   };
-  // Visual order, used to focus the first invalid field
   const fieldOrder: FieldName[] = isRecruiter
     ? ["fullName", "email", "companyName", "password", "consent"]
     : ["fullName", "email", "password", "consent"];
@@ -142,7 +141,6 @@ export default function AccountDetailsPage({ accountType }: AccountDetailsPagePr
             email: normalisedEmail,
             name: fullName.trim(),
             "custom:account_type": accountType,
-            // The pre sign-up Lambda rejects a company name on candidate accounts
             ...(isRecruiter && { "custom:company_name": companyName.trim() }),
           },
           validationData: { privacy_consent: "true" },
@@ -176,7 +174,6 @@ export default function AccountDetailsPage({ accountType }: AccountDetailsPagePr
       <h1 className="mt-4 text-2xl font-semibold">{copy.title}</h1>
       <p className="mt-2 text-base leading-relaxed text-muted-foreground">{copy.description}</p>
 
-      {/* Google sign-in creates candidate accounts only */}
       {!isRecruiter && (
         <div className="mt-8 space-y-6">
           <GoogleSignInButton />

@@ -18,7 +18,6 @@ import type { SkillGap, SkillGapRole } from "@/lib/skillGapApi";
 type SkillGapSectionProps = {
   profile: Loaded<CandidateProfile>;
   resumes: Loaded<ResumeSummary[]>;
-  // Stays loading until there is an assessed resume to compare
   skillGap: Loaded<SkillGap>;
 };
 
@@ -34,7 +33,6 @@ function SkillGapSkeleton() {
   );
 }
 
-// One image to screen readers, whose label says every bar
 function SkillBars({ skills, postings }: { skills: TopSkill[]; postings: string }) {
   const largest = skills[0].share;
   const summary = skills
@@ -121,7 +119,6 @@ function Chart({ gap, role, fileName }: { gap: SkillGap; role: SkillGapRole; fil
   );
 }
 
-// Compares the newest assessed resume, as the Skill Gap page does when it opens
 export default function SkillGapSection({ profile, resumes, skillGap }: SkillGapSectionProps) {
   const account = dataOf(profile);
   const resumeList = dataOf(resumes);
@@ -136,7 +133,6 @@ export default function SkillGapSection({ profile, resumes, skillGap }: SkillGap
     if (!resumeList) return wait(resumes);
 
     const assessed = latestAssessed(resumeList);
-    // Without an assessed resume there is no skill gap, so the chip for the role comes from the profile
     if (!assessed && !account) return wait(profile);
     if (assessed && !gap) return wait(skillGap);
 

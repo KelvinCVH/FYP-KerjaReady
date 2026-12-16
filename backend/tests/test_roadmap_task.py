@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from conftest import FUNCTIONS_DIR
 
-# The function is several modules: put its folder on the path, as Lambda does
+# Match Lambda's import path for sibling modules.
 sys.path.insert(0, str(FUNCTIONS_DIR / "run-guidance-agent"))
 import roadmap_task  # noqa: E402
 

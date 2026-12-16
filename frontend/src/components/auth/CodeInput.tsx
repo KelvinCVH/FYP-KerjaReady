@@ -4,11 +4,9 @@ import { cn } from "@/lib/utils";
 
 type CodeInputProps = Omit<ComponentProps<"input">, "value" | "onChange"> & {
   value: string;
-  // Receives the value with spaces removed, so a pasted "123 456" still works
   onValueChange: (value: string) => void;
 };
 
-// 6-digit email code field (Verify Email, Reset Password)
 export default function CodeInput({ value, onValueChange, className, ...props }: CodeInputProps) {
   return (
     <Input

@@ -16,7 +16,6 @@ import { getCandidateProfile, type CandidateProfile } from "@/lib/profileApi";
 import { getLatestResume, listResumes } from "@/lib/resumeApi";
 import { getRoadmap } from "@/lib/roadmapApi";
 
-// Every open listing. The Jobs section keeps the target role's, so this needn't wait for the profile.
 function getAllOpenListings() {
   return getOpenListings({ roleId: null, location: null, match: false });
 }
@@ -28,12 +27,9 @@ function subtitle(profile: ApiDataState<CandidateProfile>) {
   return `Your progress towards ${role.title} roles, and what to do next.`;
 }
 
-// Everything a candidate can do, where they stand in it and what to do next (KR-240). Read-only: it never starts
-// anything or checks again by itself, so it doesn't use useRoadmap or useAssessmentStatus, which do.
 export default function CandidateDashboardPage() {
   usePageTitle("Dashboard | KerjaReady");
 
-  // Read once, so every count of days ends on the same one
   const [today] = useState(() => new Date());
   const profile = useApiData(getCandidateProfile);
   const latest = useApiData(getLatestResume);
@@ -42,7 +38,6 @@ export default function CandidateDashboardPage() {
   const listings = useApiData(getAllOpenListings);
   const applications = useApiData(getApplications);
 
-  // The resume the Skill Gap page opens with: the newest assessed one
   const gap = useSkillGap(latestAssessed(dataOf(resumes) ?? [])?.resume_id ?? null);
   const skillGap = {
     state: gap.state.status === "idle" ? { status: "loading" as const } : gap.state,
@@ -50,7 +45,6 @@ export default function CandidateDashboardPage() {
   };
 
   const routes: Loaded<unknown>[] = [profile, latest, resumes, roadmap, listings, applications];
-  // Without an assessed resume the skill gap stays loading, but nothing is on its way
   if (gap.state.status !== "idle") routes.push(skillGap);
   const announcement = loadingAnnouncement(routes);
   const progress = candidateProgress({

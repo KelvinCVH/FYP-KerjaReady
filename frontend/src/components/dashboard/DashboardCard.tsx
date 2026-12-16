@@ -9,13 +9,11 @@ type DashboardCardProps = {
   icon?: ReactNode;
   title: string;
   description: string;
-  // The button that opens the section's page. Left out when the section has nothing to open yet.
   action?: { label: string; to: string };
   className?: string;
   children: ReactNode;
 };
 
-// One dashboard section. Cards in a row are the same height, so the button sits at the bottom.
 export default function DashboardCard({ icon, title, description, action, className, children }: DashboardCardProps) {
   const headingId = useId();
 

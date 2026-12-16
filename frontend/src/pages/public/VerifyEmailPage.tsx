@@ -23,7 +23,6 @@ function getStateEmail(state: unknown) {
   return typeof email === "string" && email ? email : undefined;
 }
 
-// Reached after Create Account, and from Sign In (KR-74) with only an email for unverified users
 export default function VerifyEmailPage() {
   const location = useLocation();
   const [saved] = useState(readPendingRegistration);
@@ -31,7 +30,6 @@ export default function VerifyEmailPage() {
   usePageTitle(verified ? "Account Ready | KerjaReady" : "Verify Email | KerjaReady");
 
   const email = getStateEmail(location.state) ?? saved?.email;
-  // The saved account type only applies when it was saved for this email
   const accountType = saved && saved.email === email ? saved.accountType : undefined;
 
   if (!email) return <Navigate to="/register" replace />;
@@ -160,7 +158,6 @@ function VerifyForm({ email, accountType, onVerified }: VerifyFormProps) {
 function AccountReady() {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // The form is replaced in place, so move focus to the new heading
   useEffect(() => headingRef.current?.focus(), []);
 
   return (

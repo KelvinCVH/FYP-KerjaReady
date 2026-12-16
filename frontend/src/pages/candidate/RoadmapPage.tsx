@@ -21,18 +21,12 @@ const AI_NOTE =
   "Written with AI from your resume assessment and this role’s job postings. AI can make mistakes, so check it " +
   "against other sources. Search links open each site’s own results, not courses KerjaReady has checked.";
 
-// Where focus is following a run the candidate started: "pending" while its POST runs, "writing" once focus is on
-// the Writing Your Roadmap heading
 type FocusFollow = "none" | "pending" | "writing";
 
-// A 503 means the database is waking up, which the API's own message says; anything else gets the page's message
 function failureMessage(httpStatus: number, message: string) {
   return httpStatus === 503 ? message : LOAD_FAILED;
 }
 
-// The candidate's learning roadmap (KR-98): how to raise their lowest-rated criteria, and the skills not evidenced in
-// their resume to build, written by a background AI agent from their latest assessed resume and target role.
-// The first visit starts the agent on its own; the page then checks every 3 seconds until the roadmap is ready.
 export default function RoadmapPage() {
   usePageTitle("Learning Roadmap | KerjaReady");
 
@@ -44,12 +38,9 @@ export default function RoadmapPage() {
   const followRef = useRef<FocusFollow>("none");
   const previousPhaseRef = useRef<RoadmapPhase | null>(null);
 
-  // Whether this visit has shown the writing state, so the result is announced only after it
   const [sawWriting, setSawWriting] = useState(false);
   if (phase === "writing" && !sawWriting) setSawWriting(true);
 
-  // After Try Again or Regenerate the button is gone, so focus moves to the writing heading. When writing ends,
-  // focus moves on to the result, unless the candidate has moved it somewhere else meanwhile.
   useEffect(() => {
     const previous = previousPhaseRef.current;
     previousPhaseRef.current = phase;
@@ -77,7 +68,6 @@ export default function RoadmapPage() {
     const started = await start(kind);
     if (started) return;
     followRef.current = "none";
-    // The roadmap stays and the error shows under the header; the dialog has closed, so focus goes back to its button
     if (kind === "regenerate") regenerateRef.current?.focus();
   }
 
@@ -165,7 +155,6 @@ export default function RoadmapPage() {
       );
     }
 
-    // Skills done, out of this roadmap's skills that can be marked (a skill no longer in the role profile can't be)
     const markable = roadmap.skill_milestones.filter((milestone) => milestone.skill_id !== null);
     const progress =
       markable.length > 0

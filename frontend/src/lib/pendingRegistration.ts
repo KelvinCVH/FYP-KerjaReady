@@ -1,6 +1,5 @@
 import type { AccountType } from "./registrationValidation";
 
-// Keeps the email awaiting verification across a page refresh on /register/verify
 export type PendingRegistration = {
   email: string;
   accountType?: AccountType;

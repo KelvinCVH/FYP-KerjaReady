@@ -3,7 +3,6 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 
 type FormAlertProps = {
   message: string;
-  // "error" for a failure, "success" for a confirmation such as a completed password reset
   variant?: "error" | "success";
   ref?: Ref<HTMLDivElement>;
 };
@@ -17,7 +16,6 @@ const variants = {
   },
 } as const;
 
-// Message that belongs to the whole form rather than one field (DESIGN.md 5.2 status colours)
 export default function FormAlert({ message, variant = "error", ref }: FormAlertProps) {
   const { className, Icon, role } = variants[variant];
 

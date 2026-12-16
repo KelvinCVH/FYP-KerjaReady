@@ -1,8 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { profileCard } from "@/components/profile/styles";
 
-// The uploaded PDF in the browser's own viewer, so no PDF library is needed. The link is valid for an hour;
-// reloading the page gets a new one.
 export default function ResumePreview({ url }: { url: string }) {
   return (
     <section aria-labelledby="resume-preview-heading" className={`${profileCard} min-w-0 self-start`}>

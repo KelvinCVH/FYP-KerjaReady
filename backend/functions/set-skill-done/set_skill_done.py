@@ -1,14 +1,4 @@
-"""
-PUT and DELETE /candidate/done-skills/{skill_id}: mark a skill on the Learning Roadmap done, or undo it (KR-99).
-
-A done mark belongs to the candidate and the skill, not to a roadmap run, so it stays through Regenerate, a new resume
-and a new target role. Both methods are idempotent: marking a done skill again, or undoing one that isn't done, still
-succeeds.
-
-- 200 {"skill_id": 12, "done": true} after PUT, {"skill_id": 12, "done": false} after DELETE
-- 400 when skill_id is not a positive whole number
-- 404 when there is no such skill
-"""
+# Save completion by candidate and skill so it persists across roadmap runs.
 
 import re
 
@@ -20,7 +10,7 @@ INVALID_SKILL = {"message": "Choose a skill from your roadmap."}
 NO_SKILL = {"message": "We couldn't find this skill."}
 NOT_ALLOWED = {"message": "Use PUT to mark a skill done or DELETE to undo it."}
 
-# A positive bigint in ASCII digits. str.isdigit() would also accept digits such as "²", which int() rejects.
+# Require ASCII digits because isdigit() also accepts characters int() rejects.
 SKILL_ID = re.compile(r"[1-9][0-9]{0,17}")
 
 SKILL = "SELECT skill_id FROM skills WHERE skill_id = :skill_id"
@@ -31,7 +21,6 @@ ON CONFLICT DO NOTHING
 UNMARK = """
 DELETE FROM done_skills WHERE candidate_id = CAST(:user_id AS uuid) AND skill_id = :skill_id
 """
-# Method -> (statement, whether the skill is done afterwards)
 WRITES = {"PUT": (MARK, True), "DELETE": (UNMARK, False)}
 
 

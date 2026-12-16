@@ -9,12 +9,10 @@ import type { NextStepState } from "@/lib/nextStep";
 type NextStepPanelProps = {
   state: NextStepState;
   onRetry: () => void;
-  // h3 inside the Your Progress card, h2 on its own
   heading: "h2" | "h3";
   className?: string;
 };
 
-// What to do next. It waits, or offers Try Again, when the data for a rule isn't in (lib/nextStep.ts).
 export default function NextStepPanel({ state, onRetry, heading: Heading, className }: NextStepPanelProps) {
   function renderText() {
     if (state.status === "loading") {

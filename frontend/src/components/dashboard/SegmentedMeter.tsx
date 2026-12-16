@@ -1,7 +1,6 @@
 import { cn } from "cn";
 
 type SegmentedMeterProps = {
-  // What the meter says, for screen readers and the tooltip
   label: string;
   filled: number;
   total: number;

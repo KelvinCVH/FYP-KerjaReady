@@ -2,7 +2,6 @@ import { formatCount } from "@/lib/listingDetails";
 
 type BigCountProps = {
   count: number;
-  // "of 18"
   total?: number;
   children: string;
 };

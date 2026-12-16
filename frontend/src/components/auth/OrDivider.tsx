@@ -1,4 +1,3 @@
-// Separates the email form from Continue with Google
 export default function OrDivider() {
   return (
     <div className="flex items-center gap-3 text-sm text-muted-foreground">

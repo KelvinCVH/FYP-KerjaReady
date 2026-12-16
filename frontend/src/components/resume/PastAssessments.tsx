@@ -14,7 +14,6 @@ import { ASSESSMENT_STATUS } from "@/lib/status";
 
 type PastAssessmentsProps = {
   state: ApiDataState<ResumeSummary[]>;
-  // The resume shown on the page, marked "Viewing"
   viewingId: number | null;
   onRetry: () => void;
 };
@@ -24,17 +23,14 @@ const HEADING_ID = "past-assessments-heading";
 function Row({ resume, viewing }: { resume: ResumeSummary; viewing: boolean }) {
   return (
     <li>
-      {/* Read in DOM order (name, date, status); the grid puts the badge on the first line */}
       <Link
         to={`/candidate/resume/${resume.resume_id}`}
         aria-current={viewing ? "page" : undefined}
         className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-lg px-3 py-2.5 outline-none transition-colors duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card aria-[current=page]:bg-muted"
       >
-        {/* Cut to one line on screen; screen readers still get the whole name, and title shows it on hover */}
         <span className={cn("truncate text-sm", viewing && "font-semibold")} title={resume.file_name}>
           {resume.file_name}
         </span>
-        {/* Both columns wide: the line under the badge is free, so "· Viewing" stays on one line */}
         <span className="col-span-2 col-start-1 row-start-2 text-sm text-muted-foreground tabular-nums">
           <time dateTime={resume.uploaded_at}>{formatDate(resume.uploaded_at)}</time>
           {viewing && (
@@ -51,10 +47,7 @@ function Row({ resume, viewing }: { resume: ResumeSummary; viewing: boolean }) {
   );
 }
 
-// The candidate's uploads, newest first, each opening its assessment on this page (mockups 18 to 20).
-// Beside the main column from 2xl, below it on narrower screens. Open at first; the heading collapses it.
 export default function PastAssessments({ state, viewingId, onRetry }: PastAssessmentsProps) {
-  // Kept while moving between assessments, because the page (and this panel) stays mounted
   const [open, setOpen] = useState(true);
 
   function renderBody() {
@@ -121,7 +114,6 @@ export default function PastAssessments({ state, viewingId, onRetry }: PastAsses
   return (
     <Collapsible open={open} onOpenChange={setOpen} asChild>
       <nav aria-labelledby={HEADING_ID} className="rounded-xl border bg-card p-5">
-        {/* Disclosure pattern: the button sits inside the heading, so it keeps the heading's place in the outline */}
         <h2 id={HEADING_ID} className="text-xl font-semibold text-balance">
           <CollapsibleTrigger className="group -my-1.5 flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card">
             Past Assessments

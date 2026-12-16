@@ -12,7 +12,6 @@ type TargetRoleCardProps = {
   clearError: string | null;
   onChoose: () => void;
   onClear: () => void;
-  // Attached to Choose Target Role or Change Target Role, whichever is showing
   actionRef: Ref<HTMLButtonElement>;
 };
 
@@ -24,7 +23,6 @@ function TargetIcon() {
   );
 }
 
-// The saved target role with Change and Clear, or the empty state with Choose Target Role
 export default function TargetRoleCard({
   targetRole,
   clearing,

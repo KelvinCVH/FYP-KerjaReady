@@ -106,7 +106,6 @@ export default function ResumeSection({ latest }: { latest: Loaded<ResumeAssessm
     );
   } else {
     action = { label: "View Assessment", to: RESUME };
-    // A finished assessment without ratings to show is one that failed
     const status = resume.status === "done" ? "failed" : resume.status;
     content = (
       <>

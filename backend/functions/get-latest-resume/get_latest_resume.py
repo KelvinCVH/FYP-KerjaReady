@@ -1,14 +1,4 @@
-"""
-GET /candidate/resumes/latest: the signed-in candidate's latest resume, its status and its ratings.
-GET /candidate/resumes/{resume_id}: the same for one of their earlier resumes.
-
-Rows still at "uploading" are skipped: their file has not reached S3 (or never will, after a failed upload).
-/latest returns {"resume": null} when there is none. /{resume_id} returns 404 for a resume that is missing,
-still uploading or another candidate's. Otherwise the resume comes back with:
-- status: uploaded, reading, rating, done, failed or timed_out (a stalled run)
-- ratings: null until the status is "done"
-- view_url: a 1-hour link that opens the PDF in the browser
-"""
+# Return the candidate's latest or requested assessment, excluding incomplete uploads.
 
 import json
 
@@ -19,11 +9,11 @@ from kerjaready_shared.resume_status import DONE, REPORTED_STATUS_SQL, UPLOADING
 
 VIEW_SECONDS = 3600
 NOT_FOUND = {"message": "We couldn’t find that resume."}
-# Timestamps as ISO 8601 in UTC ("2026-11-16T06:02:27Z"), so browsers parse them the same way
+# Return UTC timestamps in ISO 8601 for consistent browser parsing.
 ISO_UTC = """to_char({} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')"""
 
 def read_resume_id(event):
-    """The resume id from the path: None on /latest, False when it is not a whole number."""
+    # Use None for the latest route and False for an invalid resume ID.
     value = (event.get("pathParameters") or {}).get("resume_id")
     if value is None:
         return None
